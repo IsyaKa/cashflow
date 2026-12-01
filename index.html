@@ -104,7 +104,7 @@
         <div class="pt-2 border-t border-slate-800 space-y-1.5">
           <h1 class="text-lg sm:text-xl font-extrabold text-white">Cek Saldo & Mutasi Rekening</h1>
           <p class="text-xs text-slate-400 leading-relaxed">
-            Masukkan <strong class="text-cyan-300">ID Anggota</strong> dan <strong class="text-cyan-300">PIN 4 Digit</strong> untuk melihat sisa saldo penitipan serta riwayat keluar-masuk uang Anda.
+            Masukkan <strong class="text-cyan-300">ID Anggota</strong> dan <strong class="text-cyan-300">PIN 4 Digit</strong> untuk melihat saldo harian, tabungan tertahan, serta riwayat keluar-masuk uang Anda.
           </p>
         </div>
 
@@ -142,28 +142,33 @@
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 class="text-xl font-extrabold text-white">Dashboard Kas Penitipan Asrama</h1>
-          <p class="text-xs text-slate-400">Monitoring arus kas real-time seluruh dana titipan anggota asrama.</p>
+          <p class="text-xs text-slate-400">Monitoring arus kas harian dan tabungan tertahan anggota secara real-time.</p>
         </div>
         <button id="btn-export-excel" onclick="exportCashflowExcel()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold shadow-md transition cursor-pointer">
           📥 Export Laporan Kas (.XLSX)
         </button>
       </div>
 
-      <!-- KARTU STATISTIK KAS -->
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div class="cyber-card cyber-glow p-5 rounded-2xl">
-          <p class="text-[11px] font-mono-tech font-bold uppercase text-cyan-400">Total Dana Dipegang (Saldo Kas)</p>
-          <p id="stat-total-balance" class="text-2xl sm:text-3xl font-mono-tech font-extrabold text-white mt-1.5">Rp 0</p>
+      <!-- KARTU STATISTIK KAS (4 KARTU) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div class="cyber-card cyber-glow p-4 rounded-2xl">
+          <p class="text-[10px] font-mono-tech font-bold uppercase text-cyan-400">Total Seluruh Dana Dipegang</p>
+          <p id="stat-total-all" class="text-xl sm:text-2xl font-mono-tech font-extrabold text-white mt-1.5">Rp 0</p>
           <p id="stat-member-count" class="text-[11px] text-slate-400 mt-1">0 anggota aktif</p>
         </div>
-        <div class="cyber-card p-5 rounded-2xl">
-          <p class="text-[11px] font-mono-tech font-bold uppercase text-emerald-400">Total Uang Masuk (Setoran)</p>
-          <p id="stat-total-in" class="text-2xl font-mono-tech font-extrabold text-emerald-400 mt-1.5">Rp 0</p>
-          <p class="text-[11px] text-slate-400 mt-1">Akumulasi seluruh setoran</p>
+        <div class="cyber-card p-4 rounded-2xl">
+          <p class="text-[10px] font-mono-tech font-bold uppercase text-emerald-400">Saldo Harian (Bisa Ditarik)</p>
+          <p id="stat-total-daily" class="text-xl sm:text-2xl font-mono-tech font-extrabold text-emerald-400 mt-1.5">Rp 0</p>
+          <p class="text-[11px] text-slate-400 mt-1">Uang jajan & operasional siswa</p>
         </div>
-        <div class="cyber-card p-5 rounded-2xl">
-          <p class="text-[11px] font-mono-tech font-bold uppercase text-rose-400">Total Uang Keluar (Penarikan)</p>
-          <p id="stat-total-out" class="text-2xl font-mono-tech font-extrabold text-rose-400 mt-1.5">Rp 0</p>
+        <div class="cyber-card p-4 rounded-2xl border-amber-500/30">
+          <p class="text-[10px] font-mono-tech font-bold uppercase text-amber-400">🔒 Tabungan Tertahan (Locked)</p>
+          <p id="stat-total-savings" class="text-xl sm:text-2xl font-mono-tech font-extrabold text-amber-300 mt-1.5">Rp 0</p>
+          <p class="text-[11px] text-slate-400 mt-1">Terkunci (Wajib verifikasi Admin)</p>
+        </div>
+        <div class="cyber-card p-4 rounded-2xl">
+          <p class="text-[10px] font-mono-tech font-bold uppercase text-rose-400">Total Penarikan / Keluar</p>
+          <p id="stat-total-out" class="text-xl sm:text-2xl font-mono-tech font-extrabold text-rose-400 mt-1.5">Rp 0</p>
           <p class="text-[11px] text-slate-400 mt-1">Akumulasi seluruh pengeluaran</p>
         </div>
       </div>
@@ -173,14 +178,16 @@
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
           <div>
             <h2 class="text-sm font-extrabold text-white">Log Mutasi Kas Terbaru (Audit Trail)</h2>
-            <p class="text-[11px] text-slate-400">Setiap transaksi mencatat petugas yang menginput.</p>
+            <p class="text-[11px] text-slate-400">Setiap transaksi mencatat petugas yang menginput dan jenis dompet.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <input type="text" id="search-tx-input" oninput="renderTransactionsList()" placeholder="Cari nama / ID / keterangan..." class="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-cyan-400" />
             <select id="filter-tx-type" onchange="renderTransactionsList()" class="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-slate-200 font-semibold">
-              <option value="">Semua Arus</option>
-              <option value="IN">Uang Masuk (+)</option>
-              <option value="OUT">Uang Keluar (-)</option>
+              <option value="">Semua Transaksi</option>
+              <option value="IN">Uang Masuk Harian (+)</option>
+              <option value="OUT">Uang Keluar Harian (-)</option>
+              <option value="SAVE_IN">Nabung Tertahan (+🔒)</option>
+              <option value="SAVE_OUT">Cairkan Tabungan (-🔓)</option>
             </select>
           </div>
         </div>
@@ -188,38 +195,53 @@
       </div>
     </div>
 
-    <!-- ==================== VIEW 2: INPUT TRANSAKSI MASUK / KELUAR ==================== -->
+    <!-- ==================== VIEW 2: INPUT TRANSAKSI MASUK / KELUAR / NABUNG ==================== -->
     <div id="view-tx" class="hidden space-y-6">
       <div class="cyber-card cyber-glow p-6 rounded-2xl space-y-5">
         <div class="border-b border-slate-800 pb-3">
           <span class="inline-block px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 font-mono-tech text-[10px] font-bold uppercase mb-1">Terminal Transaksi</span>
-          <h2 class="text-base font-extrabold text-white">Input Uang Masuk / Uang Keluar Anggota</h2>
-          <p class="text-xs text-slate-400">Saldo anggota otomatis bertambah atau berkurang saat transaksi disimpan.</p>
+          <h2 class="text-base font-extrabold text-white">Input Uang Masuk, Keluar, atau Tabungan Tertahan</h2>
+          <p class="text-xs text-slate-400">Uang yang masuk ke <strong>Nabung (Tertahan)</strong> tidak dapat ditarik sebagai uang jajan biasa dan hanya bisa dicairkan dengan verifikasi password Admin.</p>
         </div>
 
         <form onsubmit="handleAddTransaction(event)" class="space-y-4">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="space-y-3">
             <div>
               <label class="block text-xs font-bold text-slate-300 uppercase mb-1.5">Pilih Anggota Asrama *</label>
               <select id="tx-member-id" onchange="updateSelectedMemberPreview()" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white font-semibold focus:outline-none focus:border-cyan-400">
                 <option value="">-- Pilih Anggota --</option>
               </select>
-              <p id="tx-member-saldo-hint" class="text-[11px] font-mono-tech text-cyan-400 mt-1.5">Saldo saat ini: -</p>
+              <div id="tx-member-saldo-hint" class="mt-2 p-2.5 rounded-xl bg-slate-950/90 border border-slate-800 flex flex-wrap items-center gap-4 text-[11px] font-mono-tech">
+                <span class="text-emerald-400">Saldo Harian: <strong>-</strong></span>
+                <span class="text-amber-300">🔒 Tabungan Tertahan: <strong>-</strong></span>
+              </div>
             </div>
 
             <div>
-              <label class="block text-xs font-bold text-slate-300 uppercase mb-1.5">Jenis Transaksi *</label>
-              <div class="grid grid-cols-2 gap-2.5">
+              <label class="block text-xs font-bold text-slate-300 uppercase mb-1.5">Pilih Jenis Transaksi *</label>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                 <label class="cursor-pointer">
-                  <input type="radio" name="tx-type" value="IN" checked class="peer sr-only" />
+                  <input type="radio" name="tx-type" value="IN" checked onchange="onTxTypeChanged()" class="peer sr-only" />
                   <div class="p-2.5 rounded-xl border border-slate-700 bg-slate-950 peer-checked:bg-emerald-500/20 peer-checked:border-emerald-400 peer-checked:text-emerald-300 text-slate-400 text-center text-xs font-extrabold transition">
-                    ⬇️ UANG MASUK (+)
+                    ⬇️ UANG MASUK<br/><span class="text-[10px] font-normal opacity-80">(Saldo Harian)</span>
                   </div>
                 </label>
                 <label class="cursor-pointer">
-                  <input type="radio" name="tx-type" value="OUT" class="peer sr-only" />
+                  <input type="radio" name="tx-type" value="OUT" onchange="onTxTypeChanged()" class="peer sr-only" />
                   <div class="p-2.5 rounded-xl border border-slate-700 bg-slate-950 peer-checked:bg-rose-500/20 peer-checked:border-rose-400 peer-checked:text-rose-300 text-slate-400 text-center text-xs font-extrabold transition">
-                    ⬆️ UANG KELUAR (-)
+                    ⬆️ UANG KELUAR<br/><span class="text-[10px] font-normal opacity-80">(Tarik Harian)</span>
+                  </div>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="radio" name="tx-type" value="SAVE_IN" onchange="onTxTypeChanged()" class="peer sr-only" />
+                  <div class="p-2.5 rounded-xl border border-slate-700 bg-slate-950 peer-checked:bg-amber-500/20 peer-checked:border-amber-400 peer-checked:text-amber-300 text-slate-400 text-center text-xs font-extrabold transition">
+                    🔒 NABUNG<br/><span class="text-[10px] font-normal opacity-80">(Dana Tertahan)</span>
+                  </div>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="radio" name="tx-type" value="SAVE_OUT" onchange="onTxTypeChanged()" class="peer sr-only" />
+                  <div class="p-2.5 rounded-xl border border-slate-700 bg-slate-950 peer-checked:bg-purple-500/20 peer-checked:border-purple-400 peer-checked:text-purple-300 text-slate-400 text-center text-xs font-extrabold transition">
+                    🔓 TARIK TABUNGAN<br/><span class="text-[10px] font-normal opacity-80">(Wajib Password)</span>
                   </div>
                 </label>
               </div>
@@ -235,17 +257,32 @@
               <label class="block text-xs font-bold text-slate-300 uppercase mb-1.5">Kategori Keperluan *</label>
               <select id="tx-category" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white font-semibold">
                 <option value="Titipan / Setoran Baru">Titipan / Setoran Baru</option>
+                <option value="Tabungan Tertahan Anggota">Tabungan Tertahan Anggota</option>
+                <option value="Pencairan Tabungan (Izin Admin)">Pencairan Tabungan (Izin Admin)</option>
                 <option value="Uang Jajan / Kantin">Uang Jajan / Kantin</option>
                 <option value="Laundry & Kebersihan">Laundry & Kebersihan</option>
                 <option value="Alat Tulis & Kebutuhan Sekolah">Alat Tulis & Kebutuhan Sekolah</option>
                 <option value="Iuran / Kegiatan Asrama">Iuran / Kegiatan Asrama</option>
-                <option value="Penarikan Tunai Penuh">Penarikan Tunai Penuh</option>
                 <option value="Lainnya">Lainnya</option>
               </select>
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-300 uppercase mb-1.5">Catatan / Keterangan *</label>
-              <input type="text" id="tx-note" required placeholder="Contoh: Titipan dari orang tua / Beli sabun" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-cyan-400" />
+              <input type="text" id="tx-note" required placeholder="Contoh: Setoran tabungan / Izin orang tua" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-cyan-400" />
+            </div>
+          </div>
+
+          <!-- KOTAK VERIFIKASI PASSWORD ADMIN (MUNCUL OTOMATIS SAAT TARIK TABUNGAN TERTAHAN) -->
+          <div id="tx-savings-verify-box" class="hidden p-4 rounded-xl bg-purple-950/50 border border-purple-500/50 space-y-2.5">
+            <div class="flex items-center gap-2 text-purple-300">
+              <span>🔐</span>
+              <p class="text-xs font-extrabold uppercase">Verifikasi Keamanan Pencairan Tabungan Tertahan</p>
+            </div>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              Dana ini berstatus <strong>Tertahan</strong> agar tidak terpakai sembarangan oleh siswa. Masukkan <strong>Password Login Admin Website / Admin Asrama</strong> Anda untuk mengonfirmasi bahwa tabungan anggota ini benar-benar disetujui untuk diambil.
+            </p>
+            <div class="max-w-sm">
+              <input type="password" id="tx-admin-verify-pass" placeholder="Masukkan Password Login Anda..." class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-purple-400/60 text-white text-xs focus:outline-none focus:border-purple-300" />
             </div>
           </div>
 
@@ -318,7 +355,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
           <div>
             <h2 class="text-base font-extrabold text-white">Daftar Saldo Rekening Anggota</h2>
-            <p class="text-xs text-slate-400">Menampilkan sisa saldo terkini seluruh anggota asrama.</p>
+            <p class="text-xs text-slate-400">Menampilkan rincian Saldo Harian dan Tabungan Tertahan setiap anggota.</p>
           </div>
           <input type="text" id="search-member-input" oninput="renderMembersList()" placeholder="Cari nama / ID / kamar..." class="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white" />
         </div>
@@ -348,7 +385,7 @@
           <h2 class="text-base font-extrabold text-white mt-1">Kelola Akun & Pembagian 3 Role</h2>
           <ul class="text-xs text-slate-400 mt-1 space-y-0.5 list-disc list-inside">
             <li><strong class="text-cyan-300">Admin Website:</strong> Akses penuh ke semua fitur termasuk menambah/menghapus role akun lain.</li>
-            <li><strong class="text-emerald-300">Admin Asrama:</strong> Akses penuh operasional & data (Transaksi, Data Anggota, Export Excel) kecuali tambah/kelola role lain.</li>
+            <li><strong class="text-emerald-300">Admin Asrama:</strong> Akses penuh operasional & data (Transaksi, Pencairan Tabungan, Data Anggota, Export Excel) kecuali tambah/kelola role lain.</li>
             <li><strong class="text-amber-300">Pegawai:</strong> Hanya dapat mengakses Dashboard Kas saja (tanpa Export Excel, tanpa input transaksi, tanpa data anggota).</li>
           </ul>
         </div>
@@ -557,6 +594,9 @@
         return;
       }
       await db.collection("vault_users").doc(active.username).update({ password: p1 });
+      const updatedSession = { ...active, password: p1 };
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify(updatedSession));
+
       document.getElementById("self-new-pass").value = "";
       document.getElementById("self-confirm-pass").value = "";
       msg.className = "text-xs font-semibold px-3 py-2 rounded-lg bg-emerald-950 text-emerald-300 border border-emerald-800";
@@ -619,6 +659,36 @@
     }
 
     // ==================== NAVIGASI TAMPILAN & PENGATURAN HAK AKSES 3 ROLE ====================
+    function applyNavbarRoleVisibility(role) {
+      const btnTx = document.getElementById("btn-tab-tx");
+      const btnMembers = document.getElementById("btn-tab-members");
+      const btnUsers = document.getElementById("btn-tab-users");
+      const btnExport = document.getElementById("btn-export-excel");
+      const userPanel = document.getElementById("admin-website-user-panel");
+
+      if (role === "Admin Website") {
+        btnTx.style.display = "inline-block";
+        btnMembers.style.display = "inline-block";
+        btnUsers.style.display = "inline-block";
+        btnExport.style.display = "inline-flex";
+        userPanel.classList.remove("hidden");
+        renderUsersList();
+      } else if (role === "Admin Asrama") {
+        btnTx.style.display = "inline-block";
+        btnMembers.style.display = "inline-block";
+        btnUsers.style.display = "inline-block";
+        btnExport.style.display = "inline-flex";
+        userPanel.classList.add("hidden");
+      } else {
+        // Pegawai: sembunyikan total semua tombol yang tidak berfungsi
+        btnTx.style.display = "none";
+        btnMembers.style.display = "none";
+        btnUsers.style.display = "none";
+        btnExport.style.display = "none";
+        userPanel.classList.add("hidden");
+      }
+    }
+
     function refreshAppView() {
       const active = getActiveUser();
       const navbar = document.getElementById("admin-navbar");
@@ -632,34 +702,7 @@
         document.getElementById("nav-role-badge").textContent = role;
         document.getElementById("self-username-text").textContent = `${active.username} (${role})`;
 
-        const btnTx = document.getElementById("btn-tab-tx");
-        const btnMembers = document.getElementById("btn-tab-members");
-        const btnUsers = document.getElementById("btn-tab-users");
-        const btnExport = document.getElementById("btn-export-excel");
-        const userPanel = document.getElementById("admin-website-user-panel");
-
-        if (role === "Admin Website") {
-          btnTx.classList.remove("hidden");
-          btnMembers.classList.remove("hidden");
-          btnUsers.classList.remove("hidden");
-          btnExport.classList.remove("hidden");
-          userPanel.classList.remove("hidden");
-          renderUsersList();
-        } else if (role === "Admin Asrama") {
-          btnTx.classList.remove("hidden");
-          btnMembers.classList.remove("hidden");
-          btnUsers.classList.remove("hidden");
-          btnExport.classList.remove("hidden");
-          userPanel.classList.add("hidden");
-        } else {
-          // Pegawai: hanya Dashboard Kas saja tanpa Export Excel
-          btnTx.classList.add("hidden");
-          btnMembers.classList.add("hidden");
-          btnUsers.classList.add("hidden");
-          btnExport.classList.add("hidden");
-          userPanel.classList.add("hidden");
-        }
-
+        applyNavbarRoleVisibility(role);
         renderMembersList();
         renderTransactionsList();
         switchMode("dashboard");
@@ -695,6 +738,8 @@
       document.getElementById(`view-${mode}`).classList.remove("hidden");
       const activeBtn = document.getElementById(`btn-tab-${mode}`);
       if (activeBtn) activeBtn.className = activeClass;
+
+      applyNavbarRoleVisibility(role);
     }
 
     // ==================== ANGGOTA ASRAMA (SATUAN & IMPORT/TEMPLATE EXCEL) ====================
@@ -710,14 +755,16 @@
           "Nama Lengkap": "Ahmad Fauzan",
           "Kamar / Kelas": "Kamar Abu Bakar / 7A",
           "PIN (4 Digit)": "1234",
-          "Saldo Awal (Rp)": 150000
+          "Saldo Harian (Rp)": 150000,
+          "Tabungan Tertahan (Rp)": 50000
         },
         {
           "ID Anggota": "ASR-002",
           "Nama Lengkap": "Muhammad Rizky",
           "Kamar / Kelas": "Kamar Umar / 7B",
           "PIN (4 Digit)": "5678",
-          "Saldo Awal (Rp)": 0
+          "Saldo Harian (Rp)": 0,
+          "Tabungan Tertahan (Rp)": 0
         }
       ];
 
@@ -728,7 +775,8 @@
         { wch: 28 },
         { wch: 25 },
         { wch: 16 },
-        { wch: 18 }
+        { wch: 20 },
+        { wch: 24 }
       ];
       XLSX.utils.book_append_sheet(wb, ws, "Format Anggota");
       XLSX.writeFile(wb, "Format_Upload_Anggota_EVault.xlsx");
@@ -774,7 +822,8 @@
           if (rawPin.length < 4) rawPin = rawPin.padStart(4, "0");
           if (rawPin.length > 4) rawPin = rawPin.slice(0, 4);
 
-          const initialBal = Number(String(r["Saldo Awal (Rp)"] || r["Saldo Awal"] || "0").replace(/[^0-9]/g, "")) || 0;
+          const initialDaily = Number(String(r["Saldo Harian (Rp)"] || r["Saldo Awal (Rp)"] || r["Saldo Awal"] || "0").replace(/[^0-9]/g, "")) || 0;
+          const initialSavings = Number(String(r["Tabungan Tertahan (Rp)"] || r["Tabungan Tertahan"] || "0").replace(/[^0-9]/g, "")) || 0;
 
           if (!rawCode || !rawName) {
             skippedCount++;
@@ -795,25 +844,46 @@
             name: rawName,
             room: rawRoom,
             pin: rawPin,
-            balance: initialBal,
+            balance: initialDaily,
+            savingsBalance: initialSavings,
             createdAtMs: baseTime + i
           });
 
-          if (initialBal > 0) {
-            const txId = `tx-${baseTime + i}`;
+          if (initialDaily > 0) {
+            const txId = `tx-${baseTime + i}-d`;
             await db.collection("vault_transactions").doc(txId).set({
               id: txId,
               memberId: memId,
               memberCode: rawCode,
               memberName: rawName,
               type: "IN",
-              amount: initialBal,
-              balanceAfter: initialBal,
+              amount: initialDaily,
+              balanceAfter: initialDaily,
+              savingsAfter: initialSavings,
               category: "Titipan / Setoran Baru",
-              note: "Saldo awal (Import Excel)",
-              recordedBy: `${activeUser.fullName || activeUser.username} (${activeUser.role})`,
+              note: "Saldo awal harian (Import Excel)",
+              recordedBy: `${activeUser.fullName || activeUser.username} (${normalizeRoleName(activeUser.role)})`,
               timestampText: getFormattedNow(),
               createdAtMs: baseTime + i
+            });
+          }
+
+          if (initialSavings > 0) {
+            const txSavId = `tx-${baseTime + i}-s`;
+            await db.collection("vault_transactions").doc(txSavId).set({
+              id: txSavId,
+              memberId: memId,
+              memberCode: rawCode,
+              memberName: rawName,
+              type: "SAVE_IN",
+              amount: initialSavings,
+              balanceAfter: initialDaily,
+              savingsAfter: initialSavings,
+              category: "Tabungan Tertahan Anggota",
+              note: "Saldo awal tabungan tertahan (Import Excel)",
+              recordedBy: `${activeUser.fullName || activeUser.username} (${normalizeRoleName(activeUser.role)})`,
+              timestampText: getFormattedNow(),
+              createdAtMs: baseTime + i + 1
             });
           }
 
@@ -856,6 +926,7 @@
         room,
         pin,
         balance: 0,
+        savingsBalance: 0,
         createdAtMs: Date.now()
       });
 
@@ -877,9 +948,11 @@
       const cur = sel.value;
       sel.innerHTML = '<option value="">-- Pilih Anggota --</option>';
       membersCache.forEach(m => {
+        const daily = Number(m.balance) || 0;
+        const sav = Number(m.savingsBalance) || 0;
         const opt = document.createElement("option");
         opt.value = m.id;
-        opt.textContent = `[${m.code}] ${m.name} (${m.room}) — Saldo: ${formatRupiah(m.balance)}`;
+        opt.textContent = `[${m.code}] ${m.name} (${m.room}) — Harian: ${formatRupiah(daily)} | Tabungan: ${formatRupiah(sav)}`;
         sel.appendChild(opt);
       });
       sel.value = cur;
@@ -891,7 +964,17 @@
       const hint = document.getElementById("tx-member-saldo-hint");
       if (!hint) return;
       const mem = membersCache.find(m => m.id === selId);
-      hint.textContent = mem ? `Saldo saat ini: ${formatRupiah(mem.balance)}` : "Saldo saat ini: -";
+      if (mem) {
+        hint.innerHTML = `
+          <span class="text-emerald-400">Saldo Harian: <strong>${formatRupiah(mem.balance)}</strong></span>
+          <span class="text-amber-300">🔒 Tabungan Tertahan: <strong>${formatRupiah(mem.savingsBalance || 0)}</strong></span>
+        `;
+      } else {
+        hint.innerHTML = `
+          <span class="text-emerald-400">Saldo Harian: <strong>-</strong></span>
+          <span class="text-amber-300">🔒 Tabungan Tertahan: <strong>-</strong></span>
+        `;
+      }
     }
 
     function renderMembersList() {
@@ -913,6 +996,9 @@
 
       container.innerHTML = "";
       filtered.forEach(m => {
+        const dailyBal = Number(m.balance) || 0;
+        const savBal = Number(m.savingsBalance) || 0;
+
         const card = document.createElement("div");
         card.className = "p-4 rounded-xl bg-slate-950/85 border border-slate-800 flex items-center justify-between gap-3";
         card.innerHTML = `
@@ -922,18 +1008,43 @@
               <span class="text-[11px] text-slate-400">${escapeHtml(m.room)}</span>
             </div>
             <h3 class="text-sm font-extrabold text-white">${escapeHtml(m.name)}</h3>
-            ${canManage ? `<p class="text-[11px] font-mono-tech text-slate-400">PIN Cek Saldo: <strong class="text-emerald-400">${escapeHtml(m.pin)}</strong></p>` : ""}
+            ${canManage ? `<p class="text-[11px] font-mono-tech text-slate-400">PIN Cek Saldo: <strong class="text-cyan-300">${escapeHtml(m.pin)}</strong></p>` : ""}
           </div>
-          <div class="text-right space-y-1.5">
-            <p class="text-sm sm:text-base font-mono-tech font-extrabold text-emerald-400">${formatRupiah(m.balance)}</p>
-            ${canManage ? `<button onclick="deleteMember('${m.id}')" class="px-2.5 py-1 rounded-lg bg-rose-950/70 hover:bg-rose-900 text-rose-300 text-[11px] font-bold cursor-pointer">Hapus</button>` : ""}
+          <div class="text-right space-y-1">
+            <p class="text-xs sm:text-sm font-mono-tech font-extrabold text-emerald-400">${formatRupiah(dailyBal)} <span class="text-[10px] font-normal text-slate-400">Harian</span></p>
+            <p class="text-xs font-mono-tech font-bold text-amber-300">🔒 ${formatRupiah(savBal)} <span class="text-[10px] font-normal text-slate-400">Tabungan</span></p>
+            ${canManage ? `<button onclick="deleteMember('${m.id}')" class="px-2.5 py-0.5 rounded-lg bg-rose-950/70 hover:bg-rose-900 text-rose-300 text-[10px] font-bold cursor-pointer">Hapus</button>` : ""}
           </div>
         `;
         container.appendChild(card);
       });
     }
 
-    // ==================== TRANSAKSI MASUK / KELUAR ====================
+    // ==================== TRANSAKSI MASUK / KELUAR / NABUNG (DENGAN VERIFIKASI PASSWORD) ====================
+    function onTxTypeChanged() {
+      const selectedType = document.querySelector('input[name="tx-type"]:checked')?.value || "IN";
+      const verifyBox = document.getElementById("tx-savings-verify-box");
+      const verifyInput = document.getElementById("tx-admin-verify-pass");
+      const catSelect = document.getElementById("tx-category");
+
+      if (selectedType === "SAVE_OUT") {
+        verifyBox.classList.remove("hidden");
+        verifyInput.required = true;
+        catSelect.value = "Pencairan Tabungan (Izin Admin)";
+      } else {
+        verifyBox.classList.add("hidden");
+        verifyInput.required = false;
+        verifyInput.value = "";
+        if (selectedType === "SAVE_IN") {
+          catSelect.value = "Tabungan Tertahan Anggota";
+        } else if (selectedType === "IN") {
+          catSelect.value = "Titipan / Setoran Baru";
+        } else if (selectedType === "OUT") {
+          catSelect.value = "Uang Jajan / Kantin";
+        }
+      }
+    }
+
     async function handleAddTransaction(e) {
       e.preventDefault();
       const activeUser = getActiveUser();
@@ -951,13 +1062,43 @@
         return;
       }
 
-      const currentBal = Number(member.balance) || 0;
-      if (type === "OUT" && amount > currentBal) {
-        alert(`Saldo ${member.name} tidak mencukupi! Saldo saat ini: ${formatRupiah(currentBal)}`);
+      const currentDaily = Number(member.balance) || 0;
+      const currentSavings = Number(member.savingsBalance) || 0;
+
+      // Validasi saldo harian vs saldo tabungan tertahan
+      if (type === "OUT" && amount > currentDaily) {
+        alert(`Saldo Harian ${member.name} tidak mencukupi!\n• Saldo Harian: ${formatRupiah(currentDaily)}\n• Tabungan Tertahan: ${formatRupiah(currentSavings)} (Terkunci, tidak bisa ditarik sebagai uang keluar biasa)`);
         return;
       }
 
-      const newBalance = type === "IN" ? currentBal + amount : currentBal - amount;
+      if (type === "SAVE_OUT") {
+        if (amount > currentSavings) {
+          alert(`Saldo Tabungan Tertahan ${member.name} tidak mencukupi! Tabungan tersedia: ${formatRupiah(currentSavings)}`);
+          return;
+        }
+        // Verifikasi wajib password login Admin Website / Admin Asrama
+        const enteredPass = document.getElementById("tx-admin-verify-pass").value.trim();
+        const latestUser = usersCache.find(u => u.username === activeUser.username) || activeUser;
+        if (!enteredPass || enteredPass !== latestUser.password) {
+          alert("❌ Verifikasi Password Gagal! Password login Admin tidak sesuai. Pencairan tabungan tertahan dibatalkan.");
+          document.getElementById("tx-admin-verify-pass").focus();
+          return;
+        }
+      }
+
+      let newDaily = currentDaily;
+      let newSavings = currentSavings;
+
+      if (type === "IN") {
+        newDaily = currentDaily + amount;
+      } else if (type === "OUT") {
+        newDaily = currentDaily - amount;
+      } else if (type === "SAVE_IN") {
+        newSavings = currentSavings + amount;
+      } else if (type === "SAVE_OUT") {
+        newSavings = currentSavings - amount;
+      }
+
       const btn = document.getElementById("btn-submit-tx");
       btn.disabled = true;
       btn.textContent = "Menyimpan...";
@@ -970,7 +1111,8 @@
         memberName: member.name,
         type,
         amount,
-        balanceAfter: newBalance,
+        balanceAfter: newDaily,
+        savingsAfter: newSavings,
         category,
         note,
         recordedBy: `${activeUser.fullName || activeUser.username} (${normalizeRoleName(activeUser.role)})`,
@@ -979,14 +1121,17 @@
       });
 
       await db.collection("vault_members").doc(member.id).update({
-        balance: newBalance
+        balance: newDaily,
+        savingsBalance: newSavings
       });
 
       document.getElementById("tx-amount").value = "";
       document.getElementById("tx-note").value = "";
+      document.getElementById("tx-admin-verify-pass").value = "";
       btn.disabled = false;
       btn.textContent = "💾 Proses & Simpan Transaksi";
-      alert(`Transaksi berhasil dicatat! Saldo baru ${member.name}: ${formatRupiah(newBalance)}`);
+
+      alert(`Transaksi berhasil dicatat!\n• Saldo Harian ${member.name}: ${formatRupiah(newDaily)}\n• Tabungan Tertahan: ${formatRupiah(newSavings)}`);
       switchMode("dashboard");
     }
 
@@ -994,15 +1139,59 @@
       if (!isAdminOperational()) return;
       const tx = txCache.find(t => t.id === txId);
       if (!tx) return;
-      if (!confirm(`Hapus log transaksi ${tx.memberName} sebesar ${formatRupiah(tx.amount)}? Saldo anggota akan otomatis dikembalikan ke sebelum transaksi ini.`)) return;
+      if (!confirm(`Hapus & koreksi log transaksi ${tx.memberName} sebesar ${formatRupiah(tx.amount)}? Saldo anggota akan otomatis dikembalikan.`)) return;
 
       const member = membersCache.find(m => m.id === tx.memberId);
       if (member) {
-        const curBal = Number(member.balance) || 0;
-        const revertedBal = tx.type === "IN" ? Math.max(0, curBal - tx.amount) : curBal + tx.amount;
-        await db.collection("vault_members").doc(member.id).update({ balance: revertedBal });
+        const curDaily = Number(member.balance) || 0;
+        const curSav = Number(member.savingsBalance) || 0;
+        let revDaily = curDaily;
+        let revSav = curSav;
+
+        if (tx.type === "IN") revDaily = Math.max(0, curDaily - tx.amount);
+        else if (tx.type === "OUT") revDaily = curDaily + tx.amount;
+        else if (tx.type === "SAVE_IN") revSav = Math.max(0, curSav - tx.amount);
+        else if (tx.type === "SAVE_OUT") revSav = curSav + tx.amount;
+
+        await db.collection("vault_members").doc(member.id).update({
+          balance: revDaily,
+          savingsBalance: revSav
+        });
       }
       await db.collection("vault_transactions").doc(txId).delete();
+    }
+
+    function getTxVisualMeta(type) {
+      if (type === "SAVE_IN") {
+        return {
+          badgeText: "🔒 NABUNG (TERTAHAN)",
+          badgeCls: "bg-amber-500/15 text-amber-300 border-amber-500/40",
+          sign: "+",
+          amountCls: "text-amber-300"
+        };
+      }
+      if (type === "SAVE_OUT") {
+        return {
+          badgeText: "🔓 CAIR TABUNGAN",
+          badgeCls: "bg-purple-500/15 text-purple-300 border-purple-500/40",
+          sign: "-",
+          amountCls: "text-purple-300"
+        };
+      }
+      if (type === "OUT") {
+        return {
+          badgeText: "KELUAR (HARIAN)",
+          badgeCls: "bg-rose-500/15 text-rose-300 border-rose-500/40",
+          sign: "-",
+          amountCls: "text-rose-400"
+        };
+      }
+      return {
+        badgeText: "MASUK (HARIAN)",
+        badgeCls: "bg-emerald-500/15 text-emerald-300 border-emerald-500/40",
+        sign: "+",
+        amountCls: "text-emerald-400"
+      };
     }
 
     function renderTransactionsList() {
@@ -1031,19 +1220,13 @@
 
       container.innerHTML = "";
       filtered.forEach(t => {
-        const isIn = t.type === "IN";
-        const badgeCls = isIn
-          ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/40"
-          : "bg-rose-500/15 text-rose-300 border-rose-500/40";
-        const sign = isIn ? "+" : "-";
-        const amountCls = isIn ? "text-emerald-400" : "text-rose-400";
-
+        const meta = getTxVisualMeta(t.type);
         const card = document.createElement("div");
         card.className = "p-4 rounded-xl bg-slate-950/85 border border-slate-800 flex flex-wrap items-center justify-between gap-3";
         card.innerHTML = `
           <div class="space-y-1">
             <div class="flex flex-wrap items-center gap-2">
-              <span class="px-2 py-0.5 rounded border font-mono-tech text-[10px] font-extrabold ${badgeCls}">${isIn ? "MASUK" : "KELUAR"}</span>
+              <span class="px-2 py-0.5 rounded border font-mono-tech text-[10px] font-extrabold ${meta.badgeCls}">${meta.badgeText}</span>
               <span class="px-2 py-0.5 rounded bg-slate-800 text-cyan-300 font-mono-tech text-[10px] font-bold">${escapeHtml(t.memberCode)}</span>
               <span class="text-xs font-extrabold text-white">${escapeHtml(t.memberName)}</span>
               <span class="text-[11px] text-slate-400">• ${escapeHtml(t.category)}</span>
@@ -1052,8 +1235,8 @@
             <p class="text-[11px] text-slate-500">🕒 ${escapeHtml(t.timestampText)} • Dicatat oleh: <strong class="text-slate-400">${escapeHtml(t.recordedBy)}</strong></p>
           </div>
           <div class="text-right space-y-1">
-            <p class="text-sm font-mono-tech font-extrabold ${amountCls}">${sign} ${formatRupiah(t.amount)}</p>
-            <p class="text-[11px] font-mono-tech text-slate-400">Sisa: ${formatRupiah(t.balanceAfter)}</p>
+            <p class="text-sm font-mono-tech font-extrabold ${meta.amountCls}">${meta.sign} ${formatRupiah(t.amount)}</p>
+            <p class="text-[10px] font-mono-tech text-slate-400">Harian: ${formatRupiah(t.balanceAfter)} • Tabungan: ${formatRupiah(t.savingsAfter ?? 0)}</p>
             ${canManage ? `<button onclick="deleteTransaction('${t.id}')" class="px-2 py-0.5 rounded bg-rose-950/70 hover:bg-rose-900 text-rose-300 text-[10px] font-bold cursor-pointer">Hapus & Koreksi</button>` : ""}
           </div>
         `;
@@ -1079,35 +1262,47 @@
         return;
       }
 
+      const dailyBal = Number(mem.balance) || 0;
+      const savBal = Number(mem.savingsBalance) || 0;
       const memberTxs = txCache.filter(t => t.memberId === mem.id);
+
       const txHtml = memberTxs.length === 0
         ? `<p class="text-xs text-slate-500 text-center py-4">Belum ada riwayat transaksi pada rekening ini.</p>`
         : memberTxs.map(t => {
-            const isIn = t.type === "IN";
+            const meta = getTxVisualMeta(t.type);
             return `
               <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-2">
                 <div>
-                  <p class="text-xs font-bold text-white">${escapeHtml(t.category)}</p>
-                  <p class="text-[11px] text-slate-400">${escapeHtml(t.note)}</p>
+                  <div class="flex items-center gap-1.5">
+                    <span class="px-1.5 py-0.5 rounded border font-mono-tech text-[9px] font-bold ${meta.badgeCls}">${meta.badgeText}</span>
+                    <p class="text-xs font-bold text-white">${escapeHtml(t.category)}</p>
+                  </div>
+                  <p class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(t.note)}</p>
                   <p class="text-[10px] text-slate-500 mt-0.5">${escapeHtml(t.timestampText)}</p>
                 </div>
-                <div class="text-right">
-                  <p class="text-xs font-mono-tech font-extrabold ${isIn ? "text-emerald-400" : "text-rose-400"}">${isIn ? "+" : "-"} ${formatRupiah(t.amount)}</p>
-                  <p class="text-[10px] font-mono-tech text-slate-500">Saldo: ${formatRupiah(t.balanceAfter)}</p>
+                <div class="text-right shrink-0">
+                  <p class="text-xs font-mono-tech font-extrabold ${meta.amountCls}">${meta.sign} ${formatRupiah(t.amount)}</p>
+                  <p class="text-[10px] font-mono-tech text-slate-500">Harian: ${formatRupiah(t.balanceAfter)}</p>
                 </div>
               </div>
             `;
           }).join("");
 
       resBox.innerHTML = `
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+        <div class="space-y-3 border-b border-slate-800 pb-4">
           <div>
             <span class="px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 font-mono-tech text-[10px] font-bold">${escapeHtml(mem.code)} • ${escapeHtml(mem.room)}</span>
             <h2 class="text-base font-extrabold text-white mt-1">${escapeHtml(mem.name)}</h2>
           </div>
-          <div class="text-right">
-            <p class="text-[10px] font-mono-tech uppercase text-slate-400">Sisa Saldo Titipan</p>
-            <p class="text-xl font-mono-tech font-extrabold text-emerald-400">${formatRupiah(mem.balance)}</p>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="p-3 rounded-xl bg-slate-950 border border-emerald-500/30">
+              <p class="text-[10px] font-mono-tech uppercase text-slate-400">Saldo Harian (Jajan)</p>
+              <p class="text-base sm:text-lg font-mono-tech font-extrabold text-emerald-400 mt-0.5">${formatRupiah(dailyBal)}</p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-950 border border-amber-500/30">
+              <p class="text-[10px] font-mono-tech uppercase text-amber-300">🔒 Tabungan Tertahan</p>
+              <p class="text-base sm:text-lg font-mono-tech font-extrabold text-amber-300 mt-0.5">${formatRupiah(savBal)}</p>
+            </div>
           </div>
         </div>
         <div class="space-y-2">
@@ -1119,13 +1314,15 @@
 
     // ==================== DASHBOARD & EXPORT EXCEL (.XLSX) ====================
     function renderDashboard() {
-      const totalBal = membersCache.reduce((s, m) => s + (Number(m.balance) || 0), 0);
-      const totalIn = txCache.filter(t => t.type === "IN").reduce((s, t) => s + (Number(t.amount) || 0), 0);
-      const totalOut = txCache.filter(t => t.type === "OUT").reduce((s, t) => s + (Number(t.amount) || 0), 0);
+      const totalDaily = membersCache.reduce((s, m) => s + (Number(m.balance) || 0), 0);
+      const totalSavings = membersCache.reduce((s, m) => s + (Number(m.savingsBalance) || 0), 0);
+      const totalAll = totalDaily + totalSavings;
+      const totalOut = txCache.filter(t => t.type === "OUT" || t.type === "SAVE_OUT").reduce((s, t) => s + (Number(t.amount) || 0), 0);
 
-      document.getElementById("stat-total-balance").textContent = formatRupiah(totalBal);
+      document.getElementById("stat-total-all").textContent = formatRupiah(totalAll);
       document.getElementById("stat-member-count").textContent = `${membersCache.length} anggota terdaftar`;
-      document.getElementById("stat-total-in").textContent = formatRupiah(totalIn);
+      document.getElementById("stat-total-daily").textContent = formatRupiah(totalDaily);
+      document.getElementById("stat-total-savings").textContent = formatRupiah(totalSavings);
       document.getElementById("stat-total-out").textContent = formatRupiah(totalOut);
     }
 
@@ -1133,27 +1330,41 @@
       if (!isAdminOperational() || typeof XLSX === "undefined") return;
       const wb = XLSX.utils.book_new();
 
-      const memberRows = membersCache.map((m, i) => ({
-        "No": i + 1,
-        "ID Anggota": m.code,
-        "Nama Lengkap": m.name,
-        "Kamar / Kelas": m.room,
-        "Sisa Saldo (Rp)": Number(m.balance) || 0
-      }));
+      const memberRows = membersCache.map((m, i) => {
+        const dBal = Number(m.balance) || 0;
+        const sBal = Number(m.savingsBalance) || 0;
+        return {
+          "No": i + 1,
+          "ID Anggota": m.code,
+          "Nama Lengkap": m.name,
+          "Kamar / Kelas": m.room,
+          "Saldo Harian (Rp)": dBal,
+          "Tabungan Tertahan (Rp)": sBal,
+          "Total Dana Anggota (Rp)": dBal + sBal
+        };
+      });
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(memberRows.length ? memberRows : [{ "Info": "Belum ada data anggota" }]), "Saldo Anggota");
 
-      const txRows = txCache.map((t, i) => ({
-        "No": i + 1,
-        "Waktu Transaksi": t.timestampText,
-        "ID Anggota": t.memberCode,
-        "Nama Anggota": t.memberName,
-        "Arus Kas": t.type === "IN" ? "UANG MASUK" : "UANG KELUAR",
-        "Kategori": t.category,
-        "Nominal (Rp)": Number(t.amount) || 0,
-        "Saldo Akhir (Rp)": Number(t.balanceAfter) || 0,
-        "Keterangan": t.note,
-        "Petugas Pencatat": t.recordedBy
-      }));
+      const txRows = txCache.map((t, i) => {
+        let typeLabel = "UANG MASUK (HARIAN)";
+        if (t.type === "OUT") typeLabel = "UANG KELUAR (HARIAN)";
+        else if (t.type === "SAVE_IN") typeLabel = "NABUNG (DANA TERTAHAN)";
+        else if (t.type === "SAVE_OUT") typeLabel = "PENCAIRAN TABUNGAN TERTAHAN";
+
+        return {
+          "No": i + 1,
+          "Waktu Transaksi": t.timestampText,
+          "ID Anggota": t.memberCode,
+          "Nama Anggota": t.memberName,
+          "Jenis Transaksi": typeLabel,
+          "Kategori": t.category,
+          "Nominal (Rp)": Number(t.amount) || 0,
+          "Sisa Saldo Harian (Rp)": Number(t.balanceAfter) || 0,
+          "Sisa Tabungan Tertahan (Rp)": Number(t.savingsAfter) || 0,
+          "Keterangan": t.note,
+          "Petugas Pencatat": t.recordedBy
+        };
+      });
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(txRows.length ? txRows : [{ "Info": "Belum ada transaksi" }]), "Mutasi Cashflow");
 
       XLSX.writeFile(wb, `Laporan_EVault_Asrama_${new Date().toISOString().slice(0, 10)}.xlsx`);
