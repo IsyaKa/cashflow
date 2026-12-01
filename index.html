@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>E-Vault Asrama • Sistem Penitipan & Cashflow Anggota</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- SheetJS untuk Export Multi-Sheet Excel (.xlsx) -->
+  <!-- SheetJS untuk Export & Import Multi-Sheet Excel (.xlsx) -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <!-- Firebase SDK (Compat v10) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -54,7 +54,7 @@
         <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse"></span>
         <div>
           <span id="nav-user-label" class="text-xs font-bold tracking-wide text-white">Petugas</span>
-          <span id="nav-role-badge" class="ml-1.5 px-2 py-0.5 rounded text-[10px] font-mono-tech font-extrabold uppercase bg-cyan-500/20 text-cyan-300 border border-cyan-400/40">Super Admin</span>
+          <span id="nav-role-badge" class="ml-1.5 px-2 py-0.5 rounded text-[10px] font-mono-tech font-extrabold uppercase bg-cyan-500/20 text-cyan-300 border border-cyan-400/40">Admin Website</span>
         </div>
       </div>
 
@@ -132,7 +132,7 @@
       <div class="pt-2 text-center">
         <button onclick="openLoginModal()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-slate-300 text-xs font-bold border border-slate-700/80 transition cursor-pointer">
           <span>🛡️</span>
-          <span>Login Ketua / Pendamping Asrama</span>
+          <span>Login Admin / Pegawai Asrama</span>
         </button>
       </div>
     </div>
@@ -188,7 +188,7 @@
       </div>
     </div>
 
-    <!-- ==================== VIEW 2: INPUT TRANSAKSI MASUK / KELUAR (SUPER ADMIN & PENDAMPING) ==================== -->
+    <!-- ==================== VIEW 2: INPUT TRANSAKSI MASUK / KELUAR ==================== -->
     <div id="view-tx" class="hidden space-y-6">
       <div class="cyber-card cyber-glow p-6 rounded-2xl space-y-5">
         <div class="border-b border-slate-800 pb-3">
@@ -258,14 +258,35 @@
       </div>
     </div>
 
-    <!-- ==================== VIEW 3: DATA ANGGOTA ASRAMA ==================== -->
+    <!-- ==================== VIEW 3: DATA ANGGOTA ASRAMA + IMPORT EXCEL ==================== -->
     <div id="view-members" class="hidden space-y-6">
-      <!-- FORM TAMBAH ANGGOTA (KHUSUS SUPER ADMIN) -->
-      <div id="superadmin-add-member-box" class="hidden cyber-card p-6 rounded-2xl space-y-4">
+      <!-- IMPORT MASSAL & TEMPLATE EXCEL -->
+      <div id="admin-import-member-box" class="cyber-card cyber-glow p-6 rounded-2xl space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+          <div>
+            <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-mono-tech text-[10px] font-bold">IMPORT MASSAL EXCEL</span>
+            <h2 class="text-base font-extrabold text-white mt-1">Upload Data Anggota Sekaligus via Excel</h2>
+            <p class="text-xs text-slate-400">Unduh format Excel terlebih dahulu, isi data anggota, lalu unggah agar tidak perlu input satu per satu.</p>
+          </div>
+          <button type="button" onclick="downloadMemberExcelTemplate()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-cyan-500/40 text-xs font-extrabold transition cursor-pointer">
+            📄 Download Format Excel (.XLSX)
+          </button>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <input type="file" id="excel-member-file" accept=".xlsx,.xls,.csv" class="flex-grow text-xs text-slate-300 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-extrabold file:bg-slate-800 file:text-cyan-300 hover:file:bg-slate-700 bg-slate-950 border border-slate-700 rounded-xl p-1.5 cursor-pointer" />
+          <button type="button" id="btn-import-members" onclick="handleImportMembersExcel()" class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold shadow-md transition cursor-pointer shrink-0">
+            📤 Upload & Simpan Semua Anggota
+          </button>
+        </div>
+        <p id="import-member-status" class="hidden text-xs font-semibold px-3 py-2 rounded-xl"></p>
+      </div>
+
+      <!-- FORM TAMBAH ANGGOTA SATUAN -->
+      <div id="admin-add-member-box" class="cyber-card p-6 rounded-2xl space-y-4">
         <div class="border-b border-slate-800 pb-3">
-          <span class="px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 font-mono-tech text-[10px] font-bold">KHUSUS SUPER ADMIN</span>
-          <h2 class="text-base font-extrabold text-white mt-1">Registrasi Rekening Anggota Asrama</h2>
-          <p class="text-xs text-slate-400">Buat ID dan PIN 4 digit untuk anggota baru agar dapat mengecek saldonya secara mandiri.</p>
+          <h2 class="text-base font-extrabold text-white">Registrasi Satuan Rekening Anggota Asrama</h2>
+          <p class="text-xs text-slate-400">Buat ID dan PIN 4 digit untuk menambah satu anggota baru secara manual.</p>
         </div>
         <form onsubmit="handleAddMember(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
           <div>
@@ -297,7 +318,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
           <div>
             <h2 class="text-base font-extrabold text-white">Daftar Saldo Rekening Anggota</h2>
-            <p id="member-role-note" class="text-xs text-slate-400">Menampilkan sisa saldo terkini seluruh anggota asrama.</p>
+            <p class="text-xs text-slate-400">Menampilkan sisa saldo terkini seluruh anggota asrama.</p>
           </div>
           <input type="text" id="search-member-input" oninput="renderMembersList()" placeholder="Cari nama / ID / kamar..." class="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white" />
         </div>
@@ -320,23 +341,28 @@
         <p id="self-pass-msg" class="hidden text-xs font-semibold px-3 py-2 rounded-lg"></p>
       </div>
 
-      <!-- PANEL TAMBAH PENDAMPING ASRAMA (KHUSUS SUPER ADMIN) -->
-      <div id="superadmin-user-panel" class="hidden cyber-card p-6 rounded-2xl space-y-5">
+      <!-- PANEL TAMBAH ROLE LAIN (KHUSUS ADMIN WEBSITE) -->
+      <div id="admin-website-user-panel" class="hidden cyber-card p-6 rounded-2xl space-y-5">
         <div class="border-b border-slate-800 pb-3">
-          <span class="px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 font-mono-tech text-[10px] font-bold">KHUSUS SUPER ADMIN</span>
-          <h2 class="text-base font-extrabold text-white mt-1">Kelola Akun Pendamping Asrama & Petugas</h2>
-          <p class="text-xs text-slate-400">Role <strong>Pendamping Asrama</strong> hanya bisa mencatat uang masuk/keluar & melihat saldo (tidak bisa menghapus transaksi/anggota).</p>
+          <span class="px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 font-mono-tech text-[10px] font-bold">KHUSUS ADMIN WEBSITE</span>
+          <h2 class="text-base font-extrabold text-white mt-1">Kelola Akun & Pembagian 3 Role</h2>
+          <ul class="text-xs text-slate-400 mt-1 space-y-0.5 list-disc list-inside">
+            <li><strong class="text-cyan-300">Admin Website:</strong> Akses penuh ke semua fitur termasuk menambah/menghapus role akun lain.</li>
+            <li><strong class="text-emerald-300">Admin Asrama:</strong> Akses penuh operasional & data (Transaksi, Data Anggota, Export Excel) kecuali tambah/kelola role lain.</li>
+            <li><strong class="text-amber-300">Pegawai:</strong> Hanya dapat mengakses Dashboard Kas saja (tanpa Export Excel, tanpa input transaksi, tanpa data anggota).</li>
+          </ul>
         </div>
         <form onsubmit="handleAddUser(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end bg-slate-950/70 p-4 rounded-xl border border-slate-800">
           <input type="text" id="new-user-fullname" required placeholder="Nama Lengkap Petugas" class="px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white" />
           <select id="new-user-role" class="px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-cyan-300 font-bold">
-            <option value="Pendamping Asrama">Pendamping Asrama (Terbatas)</option>
-            <option value="Super Admin">Super Admin (Akses Penuh)</option>
+            <option value="Admin Asrama">Admin Asrama</option>
+            <option value="Pegawai">Pegawai (Dashboard Only)</option>
+            <option value="Admin Website">Admin Website (Full)</option>
           </select>
           <input type="text" id="new-user-username" required placeholder="Username Login" class="px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white font-mono-tech" />
           <input type="text" id="new-user-password" required placeholder="Password Login" class="px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white font-mono-tech" />
           <div class="sm:col-span-4 flex justify-end">
-            <button type="submit" class="px-4 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-extrabold cursor-pointer">+ Tambah Akun Petugas</button>
+            <button type="submit" class="px-4 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-extrabold cursor-pointer">+ Tambah Akun Baru</button>
           </div>
         </form>
         <div id="users-list-container" class="space-y-2.5"></div>
@@ -345,7 +371,7 @@
 
   </main>
 
-  <!-- MODAL LOGIN ADMIN / PENDAMPING -->
+  <!-- MODAL LOGIN ADMIN / PEGAWAI -->
   <div id="login-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="cyber-card cyber-glow rounded-2xl max-w-sm w-full p-6 space-y-4">
       <div class="flex items-center justify-between border-b border-slate-800 pb-3">
@@ -392,8 +418,6 @@
     firebase.initializeApp(firebaseConfig);
     const db = firebase.firestore();
 
-    const MASTER_USER = "KetuaAsrama";
-    const MASTER_DEFAULT_PASS = "Admin1234";
     const SESSION_KEY = "evault_asrama_session_v1";
 
     let usersCache = [];
@@ -417,22 +441,22 @@
       return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
     }
 
+    function normalizeRoleName(rawRole) {
+      if (!rawRole) return "Pegawai";
+      if (rawRole === "Super Admin" || rawRole === "Admin Website") return "Admin Website";
+      if (rawRole === "Admin Asrama" || rawRole === "Pendamping Asrama") return "Admin Asrama";
+      return "Pegawai";
+    }
+
     // ==================== CLOUD FIRESTORE LISTENERS ====================
     async function initCloudListeners() {
-      const userSnap = await db.collection("vault_users").get();
-      if (userSnap.empty) {
-        await db.collection("vault_users").doc(MASTER_USER).set({
-          username: MASTER_USER,
-          password: MASTER_DEFAULT_PASS,
-          fullName: "Ketua Asrama (Super Admin)",
-          role: "Super Admin",
-          isMaster: true
-        });
-      }
-
       db.collection("vault_users").onSnapshot(snap => {
         usersCache = [];
-        snap.forEach(d => usersCache.push(d.data()));
+        snap.forEach(d => {
+          const data = d.data();
+          data.role = normalizeRoleName(data.role);
+          usersCache.push(data);
+        });
         if (getActiveUser()) renderUsersList();
       });
 
@@ -452,21 +476,28 @@
       });
     }
 
-    // ==================== AUTH & ROLE MANAGEMENT ====================
+    // ==================== AUTH & 3-ROLE MANAGEMENT ====================
     function getActiveUser() {
       try {
         const raw = sessionStorage.getItem(SESSION_KEY);
         if (!raw) return null;
         const parsed = JSON.parse(raw);
-        return usersCache.find(u => u.username === parsed.username) || parsed;
+        const found = usersCache.find(u => u.username === parsed.username) || parsed;
+        found.role = normalizeRoleName(found.role);
+        return found;
       } catch (e) {
         return null;
       }
     }
 
-    function isSuperAdmin() {
+    function isAdminWebsite() {
       const u = getActiveUser();
-      return u && u.role === "Super Admin";
+      return u && u.role === "Admin Website";
+    }
+
+    function isAdminOperational() {
+      const u = getActiveUser();
+      return u && (u.role === "Admin Website" || u.role === "Admin Asrama");
     }
 
     function openLoginModal() {
@@ -489,7 +520,11 @@
 
       const snap = await db.collection("vault_users").get();
       usersCache = [];
-      snap.forEach(d => usersCache.push(d.data()));
+      snap.forEach(d => {
+        const data = d.data();
+        data.role = normalizeRoleName(data.role);
+        usersCache.push(data);
+      });
       btn.textContent = "Masuk Sistem";
 
       const found = usersCache.find(acc => acc.username.toLowerCase() === u.toLowerCase() && acc.password === p);
@@ -525,13 +560,13 @@
       document.getElementById("self-new-pass").value = "";
       document.getElementById("self-confirm-pass").value = "";
       msg.className = "text-xs font-semibold px-3 py-2 rounded-lg bg-emerald-950 text-emerald-300 border border-emerald-800";
-      msg.textContent = "Password berhasil diperbarui! Segera beri tahu saya jika ingin menghapus password default di kode.";
+      msg.textContent = "Password berhasil diperbarui!";
       msg.classList.remove("hidden");
     }
 
     async function handleAddUser(e) {
       e.preventDefault();
-      if (!isSuperAdmin()) return;
+      if (!isAdminWebsite()) return;
       const fullName = document.getElementById("new-user-fullname").value.trim();
       const role = document.getElementById("new-user-role").value;
       const username = document.getElementById("new-user-username").value.trim();
@@ -555,7 +590,7 @@
     }
 
     async function deleteUserAccount(username) {
-      if (!isSuperAdmin()) return;
+      if (!isAdminWebsite()) return;
       if (!confirm(`Hapus akun petugas ${username}?`)) return;
       await db.collection("vault_users").doc(username).delete();
     }
@@ -565,14 +600,16 @@
       if (!el) return;
       el.innerHTML = "";
       usersCache.forEach(u => {
-        const roleColor = u.role === "Super Admin"
-          ? "bg-cyan-500/20 text-cyan-300 border-cyan-500/40"
-          : "bg-amber-500/20 text-amber-300 border-amber-500/40";
+        const displayRole = normalizeRoleName(u.role);
+        let roleColor = "bg-amber-500/20 text-amber-300 border-amber-500/40";
+        if (displayRole === "Admin Website") roleColor = "bg-cyan-500/20 text-cyan-300 border-cyan-500/40";
+        else if (displayRole === "Admin Asrama") roleColor = "bg-emerald-500/20 text-emerald-300 border-emerald-500/40";
+
         const div = document.createElement("div");
         div.className = "p-3.5 rounded-xl bg-slate-950/80 border border-slate-800 flex flex-wrap items-center justify-between gap-2";
         div.innerHTML = `
           <div>
-            <p class="text-xs font-extrabold text-white">${escapeHtml(u.fullName)} <span class="ml-1.5 px-2 py-0.5 rounded border text-[10px] font-mono-tech ${roleColor}">${escapeHtml(u.role)}</span></p>
+            <p class="text-xs font-extrabold text-white">${escapeHtml(u.fullName)} <span class="ml-1.5 px-2 py-0.5 rounded border text-[10px] font-mono-tech ${roleColor}">${escapeHtml(displayRole)}</span></p>
             <p class="text-xs text-slate-400 font-mono-tech mt-0.5">User: <strong class="text-slate-200">${escapeHtml(u.username)}</strong> • Pass: <strong class="text-slate-200">${escapeHtml(u.password)}</strong></p>
           </div>
           ${!u.isMaster ? `<button onclick="deleteUserAccount('${escapeHtml(u.username)}')" class="px-2.5 py-1 rounded-lg bg-rose-950 text-rose-300 border border-rose-800/60 text-xs font-bold cursor-pointer">Hapus</button>` : ""}
@@ -581,30 +618,48 @@
       });
     }
 
-    // ==================== NAVIGASI TAMPILAN & PENGATURAN AKSES ROLE ====================
+    // ==================== NAVIGASI TAMPILAN & PENGATURAN HAK AKSES 3 ROLE ====================
     function refreshAppView() {
       const active = getActiveUser();
       const navbar = document.getElementById("admin-navbar");
       const pubView = document.getElementById("view-public");
 
       if (active) {
+        const role = normalizeRoleName(active.role);
         navbar.classList.remove("hidden");
         pubView.classList.add("hidden");
         document.getElementById("nav-user-label").textContent = active.fullName || active.username;
-        document.getElementById("nav-role-badge").textContent = active.role;
-        document.getElementById("self-username-text").textContent = `${active.username} (${active.role})`;
+        document.getElementById("nav-role-badge").textContent = role;
+        document.getElementById("self-username-text").textContent = `${active.username} (${role})`;
 
-        if (active.role === "Super Admin") {
-          document.getElementById("superadmin-user-panel").classList.remove("hidden");
-          document.getElementById("superadmin-add-member-box").classList.remove("hidden");
-          document.getElementById("btn-export-excel").classList.remove("hidden");
+        const btnTx = document.getElementById("btn-tab-tx");
+        const btnMembers = document.getElementById("btn-tab-members");
+        const btnUsers = document.getElementById("btn-tab-users");
+        const btnExport = document.getElementById("btn-export-excel");
+        const userPanel = document.getElementById("admin-website-user-panel");
+
+        if (role === "Admin Website") {
+          btnTx.classList.remove("hidden");
+          btnMembers.classList.remove("hidden");
+          btnUsers.classList.remove("hidden");
+          btnExport.classList.remove("hidden");
+          userPanel.classList.remove("hidden");
           renderUsersList();
+        } else if (role === "Admin Asrama") {
+          btnTx.classList.remove("hidden");
+          btnMembers.classList.remove("hidden");
+          btnUsers.classList.remove("hidden");
+          btnExport.classList.remove("hidden");
+          userPanel.classList.add("hidden");
         } else {
-          // Pendamping Asrama: akses terbatas
-          document.getElementById("superadmin-user-panel").classList.add("hidden");
-          document.getElementById("superadmin-add-member-box").classList.add("hidden");
-          document.getElementById("btn-export-excel").classList.add("hidden");
+          // Pegawai: hanya Dashboard Kas saja tanpa Export Excel
+          btnTx.classList.add("hidden");
+          btnMembers.classList.add("hidden");
+          btnUsers.classList.add("hidden");
+          btnExport.classList.add("hidden");
+          userPanel.classList.add("hidden");
         }
+
         renderMembersList();
         renderTransactionsList();
         switchMode("dashboard");
@@ -618,6 +673,15 @@
     }
 
     function switchMode(mode) {
+      const active = getActiveUser();
+      if (!active) return;
+      const role = normalizeRoleName(active.role);
+
+      // Proteksi rute untuk role Pegawai
+      if (role === "Pegawai" && mode !== "dashboard") {
+        mode = "dashboard";
+      }
+
       const views = ["dashboard", "tx", "members", "users"];
       const activeClass = "px-3 py-1.5 rounded-lg text-xs font-bold bg-cyan-500 text-slate-950 transition cursor-pointer";
       const inactiveClass = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800 transition cursor-pointer";
@@ -633,10 +697,146 @@
       if (activeBtn) activeBtn.className = activeClass;
     }
 
-    // ==================== ANGGOTA ASRAMA ====================
+    // ==================== ANGGOTA ASRAMA (SATUAN & IMPORT/TEMPLATE EXCEL) ====================
+    function downloadMemberExcelTemplate() {
+      if (typeof XLSX === "undefined") {
+        alert("Library Excel sedang dimuat, silakan coba beberapa detik lagi.");
+        return;
+      }
+
+      const templateRows = [
+        {
+          "ID Anggota": "ASR-001",
+          "Nama Lengkap": "Ahmad Fauzan",
+          "Kamar / Kelas": "Kamar Abu Bakar / 7A",
+          "PIN (4 Digit)": "1234",
+          "Saldo Awal (Rp)": 150000
+        },
+        {
+          "ID Anggota": "ASR-002",
+          "Nama Lengkap": "Muhammad Rizky",
+          "Kamar / Kelas": "Kamar Umar / 7B",
+          "PIN (4 Digit)": "5678",
+          "Saldo Awal (Rp)": 0
+        }
+      ];
+
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.json_to_sheet(templateRows);
+      ws["!cols"] = [
+        { wch: 15 },
+        { wch: 28 },
+        { wch: 25 },
+        { wch: 16 },
+        { wch: 18 }
+      ];
+      XLSX.utils.book_append_sheet(wb, ws, "Format Anggota");
+      XLSX.writeFile(wb, "Format_Upload_Anggota_EVault.xlsx");
+    }
+
+    async function handleImportMembersExcel() {
+      if (!isAdminOperational()) return;
+      const fileInput = document.getElementById("excel-member-file");
+      const statusBox = document.getElementById("import-member-status");
+      const btn = document.getElementById("btn-import-members");
+
+      if (!fileInput.files || fileInput.files.length === 0) {
+        alert("Pilih file Excel (.xlsx / .xls / .csv) terlebih dahulu!");
+        return;
+      }
+
+      const file = fileInput.files[0];
+      btn.disabled = true;
+      btn.textContent = "Memproses File...";
+
+      try {
+        const arrayBuffer = await file.arrayBuffer();
+        const workbook = XLSX.read(arrayBuffer, { type: "array" });
+        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(firstSheet, { defval: "" });
+
+        if (!rows || rows.length === 0) {
+          throw new Error("File Excel kosong atau format kolom tidak terbaca.");
+        }
+
+        const activeUser = getActiveUser();
+        const existingCodes = new Set(membersCache.map(m => (m.code || "").toUpperCase()));
+        let addedCount = 0;
+        let skippedCount = 0;
+        const baseTime = Date.now();
+
+        for (let i = 0; i < rows.length; i++) {
+          const r = rows[i];
+          const rawCode = String(r["ID Anggota"] || r["ID"] || r["Kode"] || "").trim().toUpperCase();
+          const rawName = String(r["Nama Lengkap"] || r["Nama"] || "").trim();
+          const rawRoom = String(r["Kamar / Kelas"] || r["Kamar"] || r["Kelas"] || "-").trim();
+          let rawPin = String(r["PIN (4 Digit)"] || r["PIN"] || "1234").trim().replace(/\D/g, "");
+          if (rawPin.length < 4) rawPin = rawPin.padStart(4, "0");
+          if (rawPin.length > 4) rawPin = rawPin.slice(0, 4);
+
+          const initialBal = Number(String(r["Saldo Awal (Rp)"] || r["Saldo Awal"] || "0").replace(/[^0-9]/g, "")) || 0;
+
+          if (!rawCode || !rawName) {
+            skippedCount++;
+            continue;
+          }
+
+          if (existingCodes.has(rawCode)) {
+            skippedCount++;
+            continue;
+          }
+
+          existingCodes.add(rawCode);
+          const memId = `mem-${baseTime + i}`;
+
+          await db.collection("vault_members").doc(memId).set({
+            id: memId,
+            code: rawCode,
+            name: rawName,
+            room: rawRoom,
+            pin: rawPin,
+            balance: initialBal,
+            createdAtMs: baseTime + i
+          });
+
+          if (initialBal > 0) {
+            const txId = `tx-${baseTime + i}`;
+            await db.collection("vault_transactions").doc(txId).set({
+              id: txId,
+              memberId: memId,
+              memberCode: rawCode,
+              memberName: rawName,
+              type: "IN",
+              amount: initialBal,
+              balanceAfter: initialBal,
+              category: "Titipan / Setoran Baru",
+              note: "Saldo awal (Import Excel)",
+              recordedBy: `${activeUser.fullName || activeUser.username} (${activeUser.role})`,
+              timestampText: getFormattedNow(),
+              createdAtMs: baseTime + i
+            });
+          }
+
+          addedCount++;
+        }
+
+        statusBox.className = "text-xs font-semibold px-3.5 py-2.5 rounded-xl bg-emerald-950/90 text-emerald-300 border border-emerald-700";
+        statusBox.textContent = `✅ Import selesai! ${addedCount} anggota baru berhasil ditambahkan${skippedCount > 0 ? ` (${skippedCount} baris dilewati karena ID sudah ada atau kosong)` : ""}.`;
+        statusBox.classList.remove("hidden");
+        fileInput.value = "";
+      } catch (err) {
+        statusBox.className = "text-xs font-semibold px-3.5 py-2.5 rounded-xl bg-rose-950/90 text-rose-300 border border-rose-700";
+        statusBox.textContent = `❌ Gagal mengimpor file: ${err.message}`;
+        statusBox.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "📤 Upload & Simpan Semua Anggota";
+      }
+    }
+
     async function handleAddMember(e) {
       e.preventDefault();
-      if (!isSuperAdmin()) return;
+      if (!isAdminOperational()) return;
 
       const code = document.getElementById("mem-code").value.trim().toUpperCase();
       const name = document.getElementById("mem-name").value.trim();
@@ -666,7 +866,7 @@
     }
 
     async function deleteMember(id) {
-      if (!isSuperAdmin()) return;
+      if (!isAdminOperational()) return;
       if (!confirm("Hapus data rekening anggota ini? (Riwayat transaksi lama tetap tersimpan di log)")) return;
       await db.collection("vault_members").doc(id).delete();
     }
@@ -698,7 +898,7 @@
       const container = document.getElementById("members-list-container");
       if (!container) return;
       const kw = (document.getElementById("search-member-input")?.value || "").toLowerCase();
-      const adminFull = isSuperAdmin();
+      const canManage = isAdminOperational();
 
       const filtered = membersCache.filter(m =>
         m.name.toLowerCase().includes(kw) ||
@@ -722,11 +922,11 @@
               <span class="text-[11px] text-slate-400">${escapeHtml(m.room)}</span>
             </div>
             <h3 class="text-sm font-extrabold text-white">${escapeHtml(m.name)}</h3>
-            ${adminFull ? `<p class="text-[11px] font-mono-tech text-slate-400">PIN Cek Saldo: <strong class="text-emerald-400">${escapeHtml(m.pin)}</strong></p>` : ""}
+            ${canManage ? `<p class="text-[11px] font-mono-tech text-slate-400">PIN Cek Saldo: <strong class="text-emerald-400">${escapeHtml(m.pin)}</strong></p>` : ""}
           </div>
           <div class="text-right space-y-1.5">
             <p class="text-sm sm:text-base font-mono-tech font-extrabold text-emerald-400">${formatRupiah(m.balance)}</p>
-            ${adminFull ? `<button onclick="deleteMember('${m.id}')" class="px-2.5 py-1 rounded-lg bg-rose-950/70 hover:bg-rose-900 text-rose-300 text-[11px] font-bold cursor-pointer">Hapus</button>` : ""}
+            ${canManage ? `<button onclick="deleteMember('${m.id}')" class="px-2.5 py-1 rounded-lg bg-rose-950/70 hover:bg-rose-900 text-rose-300 text-[11px] font-bold cursor-pointer">Hapus</button>` : ""}
           </div>
         `;
         container.appendChild(card);
@@ -737,7 +937,7 @@
     async function handleAddTransaction(e) {
       e.preventDefault();
       const activeUser = getActiveUser();
-      if (!activeUser) return;
+      if (!activeUser || !isAdminOperational()) return;
 
       const memberId = document.getElementById("tx-member-id").value;
       const type = document.querySelector('input[name="tx-type"]:checked').value;
@@ -773,7 +973,7 @@
         balanceAfter: newBalance,
         category,
         note,
-        recordedBy: `${activeUser.fullName || activeUser.username} (${activeUser.role})`,
+        recordedBy: `${activeUser.fullName || activeUser.username} (${normalizeRoleName(activeUser.role)})`,
         timestampText: getFormattedNow(),
         createdAtMs: Date.now()
       });
@@ -791,7 +991,7 @@
     }
 
     async function deleteTransaction(txId) {
-      if (!isSuperAdmin()) return;
+      if (!isAdminOperational()) return;
       const tx = txCache.find(t => t.id === txId);
       if (!tx) return;
       if (!confirm(`Hapus log transaksi ${tx.memberName} sebesar ${formatRupiah(tx.amount)}? Saldo anggota akan otomatis dikembalikan ke sebelum transaksi ini.`)) return;
@@ -810,7 +1010,7 @@
       if (!container) return;
       const kw = (document.getElementById("search-tx-input")?.value || "").toLowerCase();
       const typeFilter = document.getElementById("filter-tx-type")?.value || "";
-      const adminFull = isSuperAdmin();
+      const canManage = isAdminOperational();
 
       const filtered = txCache.filter(t => {
         if (typeFilter && t.type !== typeFilter) return false;
@@ -854,7 +1054,7 @@
           <div class="text-right space-y-1">
             <p class="text-sm font-mono-tech font-extrabold ${amountCls}">${sign} ${formatRupiah(t.amount)}</p>
             <p class="text-[11px] font-mono-tech text-slate-400">Sisa: ${formatRupiah(t.balanceAfter)}</p>
-            ${adminFull ? `<button onclick="deleteTransaction('${t.id}')" class="px-2 py-0.5 rounded bg-rose-950/70 hover:bg-rose-900 text-rose-300 text-[10px] font-bold cursor-pointer">Hapus & Koreksi</button>` : ""}
+            ${canManage ? `<button onclick="deleteTransaction('${t.id}')" class="px-2 py-0.5 rounded bg-rose-950/70 hover:bg-rose-900 text-rose-300 text-[10px] font-bold cursor-pointer">Hapus & Koreksi</button>` : ""}
           </div>
         `;
         container.appendChild(card);
@@ -930,7 +1130,7 @@
     }
 
     function exportCashflowExcel() {
-      if (!isSuperAdmin() || typeof XLSX === "undefined") return;
+      if (!isAdminOperational() || typeof XLSX === "undefined") return;
       const wb = XLSX.utils.book_new();
 
       const memberRows = membersCache.map((m, i) => ({
