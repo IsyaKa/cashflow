@@ -141,15 +141,29 @@
     <div id="view-dashboard" class="hidden space-y-6">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 class="text-xl font-extrabold text-white">Dashboard Kas Penitipan Asrama</h1>
-          <p class="text-xs text-slate-400">Monitoring arus kas harian dan tabungan tertahan anggota secara real-time.</p>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-xl font-extrabold text-white">Dashboard Kas Penitipan Asrama</h1>
+            <span id="dashboard-active-room-badge" class="hidden px-2.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 font-mono-tech text-[11px] font-extrabold"></span>
+          </div>
+          <p class="text-xs text-slate-400 mt-0.5">Monitoring arus kas harian dan tabungan tertahan anggota secara real-time per asrama maupun keseluruhan.</p>
         </div>
-        <button id="btn-export-excel" onclick="exportCashflowExcel()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold shadow-md transition cursor-pointer">
-          📥 Export Laporan Kas (.XLSX)
-        </button>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- DROPDOWN FILTER ASRAMA DI DASHBOARD -->
+          <div class="flex items-center gap-1.5 bg-slate-950/90 border border-cyan-500/40 rounded-xl px-3 py-1.5">
+            <span class="text-xs text-cyan-400">🏠</span>
+            <select id="filter-dashboard-room" onchange="onDashboardRoomFilterChange()" class="bg-transparent text-xs text-cyan-300 font-extrabold focus:outline-none cursor-pointer">
+              <option value="" class="bg-slate-950 text-white">Semua Asrama (Keseluruhan)</option>
+            </select>
+          </div>
+
+          <button id="btn-export-excel" onclick="exportCashflowExcel()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold shadow-md transition cursor-pointer">
+            📥 Export Laporan Kas (.XLSX)
+          </button>
+        </div>
       </div>
 
-      <!-- KARTU STATISTIK KAS (4 KARTU) -->
+      <!-- KARTU STATISTIK KAS (4 KARTU - OTOMATIS MENGIKUTI FILTER ASRAMA) -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
         <div class="cyber-card cyber-glow p-4 rounded-2xl">
           <p class="text-[10px] font-mono-tech font-bold uppercase text-cyan-400">Total Seluruh Dana Dipegang</p>
@@ -169,7 +183,7 @@
         <div class="cyber-card p-4 rounded-2xl">
           <p class="text-[10px] font-mono-tech font-bold uppercase text-rose-400">Total Penarikan / Keluar</p>
           <p id="stat-total-out" class="text-xl sm:text-2xl font-mono-tech font-extrabold text-rose-400 mt-1.5">Rp 0</p>
-          <p class="text-[11px] text-slate-400 mt-1">Akumulasi seluruh pengeluaran</p>
+          <p id="stat-out-subtitle" class="text-[11px] text-slate-400 mt-1">Akumulasi seluruh pengeluaran</p>
         </div>
       </div>
 
@@ -178,7 +192,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
           <div>
             <h2 class="text-sm font-extrabold text-white">Log Mutasi Kas Terbaru (Audit Trail)</h2>
-            <p class="text-[11px] text-slate-400">Setiap transaksi mencatat petugas yang menginput dan jenis dompet.</p>
+            <p id="tx-log-filter-hint" class="text-[11px] text-slate-400">Setiap transaksi mencatat petugas yang menginput dan jenis dompet.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <input type="text" id="search-tx-input" oninput="renderTransactionsList()" placeholder="Cari nama / ID / keterangan..." class="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-cyan-400" />
@@ -554,11 +568,12 @@
       db.collection("vault_members").orderBy("code").onSnapshot(snap => {
         membersCache = [];
         snap.forEach(d => membersCache.push(d.data()));
-        populateMemberRoomFilter();
+        populateAllRoomFilters();
         updateSelectedMemberPreview();
         renderTxMemberDropdownList();
         renderMembersList();
         renderDashboard();
+        renderTransactionsList();
       });
 
       db.collection("vault_transactions").orderBy("createdAtMs", "desc").onSnapshot(snap => {
@@ -760,6 +775,7 @@
         applyNavbarRoleVisibility(role);
         renderMembersList();
         renderTransactionsList();
+        renderDashboard();
         switchMode("dashboard");
       } else {
         navbar.classList.add("hidden");
@@ -794,6 +810,53 @@
       if (activeBtn) activeBtn.className = activeClass;
 
       applyNavbarRoleVisibility(role);
+    }
+
+    // ==================== POPULATE FILTER ASRAMA (DASHBOARD & DATA ANGGOTA) ====================
+    function populateAllRoomFilters() {
+      const uniqueRooms = [...new Set(
+        membersCache
+          .map(m => (m.room || "").trim())
+          .filter(r => r !== "" && r !== "-")
+      )].sort((a, b) => a.localeCompare(b, "id", { numeric: true }));
+
+      // 1. Dropdown Filter Dashboard
+      const dashSel = document.getElementById("filter-dashboard-room");
+      if (dashSel) {
+        const curDash = dashSel.value;
+        dashSel.innerHTML = '<option value="" class="bg-slate-950 text-white">Semua Asrama (Keseluruhan)</option>';
+        uniqueRooms.forEach(roomName => {
+          const opt = document.createElement("option");
+          opt.value = roomName;
+          opt.className = "bg-slate-950 text-white";
+          opt.textContent = `Asrama: ${roomName}`;
+          dashSel.appendChild(opt);
+        });
+        if (uniqueRooms.includes(curDash)) {
+          dashSel.value = curDash;
+        }
+      }
+
+      // 2. Dropdown Filter Data Anggota
+      const memSel = document.getElementById("filter-member-room");
+      if (memSel) {
+        const curMem = memSel.value;
+        memSel.innerHTML = '<option value="">Semua Asrama / Kamar</option>';
+        uniqueRooms.forEach(roomName => {
+          const opt = document.createElement("option");
+          opt.value = roomName;
+          opt.textContent = `Asrama: ${roomName}`;
+          memSel.appendChild(opt);
+        });
+        if (uniqueRooms.includes(curMem)) {
+          memSel.value = curMem;
+        }
+      }
+    }
+
+    function onDashboardRoomFilterChange() {
+      renderDashboard();
+      renderTransactionsList();
     }
 
     // ==================== SEARCHABLE COMBOBOX DI TERMINAL TRANSAKSI ====================
@@ -852,7 +915,6 @@
       if (!listEl || !searchInput) return;
 
       const rawTerm = searchInput.value.trim().toLowerCase();
-      // Jika sudah ada anggota yang terpilih persis, tampilkan semua agar mudah diganti
       const isExactSelectedText = selectedId && rawTerm.startsWith("[");
       const kw = isExactSelectedText ? "" : rawTerm;
 
@@ -925,30 +987,6 @@
     }
 
     // ==================== ANGGOTA ASRAMA (SATUAN, IMPORT EXCEL, FILTER & SORT) ====================
-    function populateMemberRoomFilter() {
-      const sel = document.getElementById("filter-member-room");
-      if (!sel) return;
-      const currentVal = sel.value;
-
-      const uniqueRooms = [...new Set(
-        membersCache
-          .map(m => (m.room || "").trim())
-          .filter(r => r !== "" && r !== "-")
-      )].sort((a, b) => a.localeCompare(b, "id", { numeric: true }));
-
-      sel.innerHTML = '<option value="">Semua Asrama / Kamar</option>';
-      uniqueRooms.forEach(roomName => {
-        const opt = document.createElement("option");
-        opt.value = roomName;
-        opt.textContent = `Asrama: ${roomName}`;
-        sel.appendChild(opt);
-      });
-
-      if (uniqueRooms.includes(currentVal)) {
-        sel.value = currentVal;
-      }
-    }
-
     function downloadMemberExcelTemplate() {
       if (typeof XLSX === "undefined") {
         alert("Library Excel sedang dimuat, silakan coba beberapa detik lagi.");
@@ -1062,6 +1100,7 @@
               memberId: memId,
               memberCode: rawCode,
               memberName: rawName,
+              memberRoom: rawRoom,
               type: "IN",
               amount: initialDaily,
               balanceAfter: initialDaily,
@@ -1081,6 +1120,7 @@
               memberId: memId,
               memberCode: rawCode,
               memberName: rawName,
+              memberRoom: rawRoom,
               type: "SAVE_IN",
               amount: initialSavings,
               balanceAfter: initialDaily,
@@ -1313,6 +1353,7 @@
         memberId: member.id,
         memberCode: member.code,
         memberName: member.name,
+        memberRoom: member.room || "-",
         type,
         amount,
         balanceAfter: newDaily,
@@ -1398,14 +1439,41 @@
       };
     }
 
+    function getFilteredTransactionsByDashboardRoom() {
+      const dashRoom = document.getElementById("filter-dashboard-room")?.value || "";
+      if (!dashRoom) return txCache;
+
+      const memberRoomMap = new Map();
+      membersCache.forEach(m => {
+        memberRoomMap.set(m.id, (m.room || "").trim());
+        memberRoomMap.set((m.code || "").toUpperCase(), (m.room || "").trim());
+      });
+
+      return txCache.filter(t => {
+        const txRoom = (t.memberRoom || "").trim() || memberRoomMap.get(t.memberId) || memberRoomMap.get((t.memberCode || "").toUpperCase()) || "";
+        return txRoom === dashRoom;
+      });
+    }
+
     function renderTransactionsList() {
       const container = document.getElementById("transactions-list-container");
+      const hintEl = document.getElementById("tx-log-filter-hint");
       if (!container) return;
+
+      const dashRoom = document.getElementById("filter-dashboard-room")?.value || "";
       const kw = (document.getElementById("search-tx-input")?.value || "").toLowerCase();
       const typeFilter = document.getElementById("filter-tx-type")?.value || "";
       const canManage = isAdminOperational();
 
-      const filtered = txCache.filter(t => {
+      if (hintEl) {
+        hintEl.textContent = dashRoom
+          ? `Menampilkan khusus log mutasi kas untuk Asrama: ${dashRoom}.`
+          : "Menampilkan seluruh log mutasi kas dari semua asrama.";
+      }
+
+      const roomScopedTxs = getFilteredTransactionsByDashboardRoom();
+
+      const filtered = roomScopedTxs.filter(t => {
         if (typeFilter && t.type !== typeFilter) return false;
         if (kw) {
           const matchName = (t.memberName || "").toLowerCase().includes(kw);
@@ -1422,9 +1490,18 @@
         return;
       }
 
+      // Peta kamar anggota untuk menampilkan label asrama pada setiap item log
+      const memberRoomLookup = new Map();
+      membersCache.forEach(m => {
+        memberRoomLookup.set(m.id, m.room || "");
+        memberRoomLookup.set((m.code || "").toUpperCase(), m.room || "");
+      });
+
       container.innerHTML = "";
       filtered.forEach(t => {
         const meta = getTxVisualMeta(t.type);
+        const roomLabel = (t.memberRoom && t.memberRoom !== "-") ? t.memberRoom : (memberRoomLookup.get(t.memberId) || memberRoomLookup.get((t.memberCode || "").toUpperCase()) || "");
+
         const card = document.createElement("div");
         card.className = "p-4 rounded-xl bg-slate-950/85 border border-slate-800 flex flex-wrap items-center justify-between gap-3";
         card.innerHTML = `
@@ -1433,6 +1510,7 @@
               <span class="px-2 py-0.5 rounded border font-mono-tech text-[10px] font-extrabold ${meta.badgeCls}">${meta.badgeText}</span>
               <span class="px-2 py-0.5 rounded bg-slate-800 text-cyan-300 font-mono-tech text-[10px] font-bold">${escapeHtml(t.memberCode)}</span>
               <span class="text-xs font-extrabold text-white">${escapeHtml(t.memberName)}</span>
+              ${roomLabel ? `<span class="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-[10px] text-slate-300">🏠 ${escapeHtml(roomLabel)}</span>` : ""}
               <span class="text-[11px] text-slate-400">• ${escapeHtml(t.category)}</span>
             </div>
             <p class="text-xs text-slate-300">${escapeHtml(t.note)}</p>
@@ -1518,30 +1596,62 @@
 
     // ==================== DASHBOARD & EXPORT EXCEL (.XLSX) ====================
     function renderDashboard() {
-      const totalDaily = membersCache.reduce((s, m) => s + (Number(m.balance) || 0), 0);
-      const totalSavings = membersCache.reduce((s, m) => s + (Number(m.savingsBalance) || 0), 0);
+      const dashRoom = document.getElementById("filter-dashboard-room")?.value || "";
+      const roomBadge = document.getElementById("dashboard-active-room-badge");
+
+      const scopedMembers = dashRoom
+        ? membersCache.filter(m => (m.room || "").trim() === dashRoom)
+        : membersCache;
+
+      const scopedTxs = getFilteredTransactionsByDashboardRoom();
+
+      const totalDaily = scopedMembers.reduce((s, m) => s + (Number(m.balance) || 0), 0);
+      const totalSavings = scopedMembers.reduce((s, m) => s + (Number(m.savingsBalance) || 0), 0);
       const totalAll = totalDaily + totalSavings;
-      const totalOut = txCache.filter(t => t.type === "OUT" || t.type === "SAVE_OUT").reduce((s, t) => s + (Number(t.amount) || 0), 0);
+      const totalOut = scopedTxs
+        .filter(t => t.type === "OUT" || t.type === "SAVE_OUT")
+        .reduce((s, t) => s + (Number(t.amount) || 0), 0);
+
+      if (roomBadge) {
+        if (dashRoom) {
+          roomBadge.textContent = `🏠 Filter: ${dashRoom}`;
+          roomBadge.classList.remove("hidden");
+        } else {
+          roomBadge.classList.add("hidden");
+        }
+      }
 
       document.getElementById("stat-total-all").textContent = formatRupiah(totalAll);
-      document.getElementById("stat-member-count").textContent = `${membersCache.length} anggota terdaftar`;
+      document.getElementById("stat-member-count").textContent = dashRoom
+        ? `${scopedMembers.length} anggota di asrama ${dashRoom}`
+        : `${scopedMembers.length} anggota terdaftar (semua asrama)`;
       document.getElementById("stat-total-daily").textContent = formatRupiah(totalDaily);
       document.getElementById("stat-total-savings").textContent = formatRupiah(totalSavings);
       document.getElementById("stat-total-out").textContent = formatRupiah(totalOut);
+      document.getElementById("stat-out-subtitle").textContent = dashRoom
+        ? `Pengeluaran asrama ${dashRoom}`
+        : "Akumulasi seluruh pengeluaran";
     }
 
     function exportCashflowExcel() {
       if (!isAdminOperational() || typeof XLSX === "undefined") return;
+      const dashRoom = document.getElementById("filter-dashboard-room")?.value || "";
       const wb = XLSX.utils.book_new();
 
-      const memberRows = membersCache.map((m, i) => {
+      const scopedMembers = dashRoom
+        ? membersCache.filter(m => (m.room || "").trim() === dashRoom)
+        : membersCache;
+
+      const scopedTxs = getFilteredTransactionsByDashboardRoom();
+
+      const memberRows = scopedMembers.map((m, i) => {
         const dBal = Number(m.balance) || 0;
         const sBal = Number(m.savingsBalance) || 0;
         return {
           "No": i + 1,
           "ID Anggota": m.code,
           "Nama Lengkap": m.name,
-          "Kamar / Kelas": m.room,
+          "Kamar / Asrama": m.room,
           "Saldo Harian (Rp)": dBal,
           "Tabungan Tertahan (Rp)": sBal,
           "Total Dana Anggota (Rp)": dBal + sBal
@@ -1549,7 +1659,7 @@
       });
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(memberRows.length ? memberRows : [{ "Info": "Belum ada data anggota" }]), "Saldo Anggota");
 
-      const txRows = txCache.map((t, i) => {
+      const txRows = scopedTxs.map((t, i) => {
         let typeLabel = "UANG MASUK (HARIAN)";
         if (t.type === "OUT") typeLabel = "UANG KELUAR (HARIAN)";
         else if (t.type === "SAVE_IN") typeLabel = "NABUNG (DANA TERTAHAN)";
@@ -1560,6 +1670,7 @@
           "Waktu Transaksi": t.timestampText,
           "ID Anggota": t.memberCode,
           "Nama Anggota": t.memberName,
+          "Asrama / Kamar": t.memberRoom || "-",
           "Jenis Transaksi": typeLabel,
           "Kategori": t.category,
           "Nominal (Rp)": Number(t.amount) || 0,
@@ -1571,7 +1682,8 @@
       });
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(txRows.length ? txRows : [{ "Info": "Belum ada transaksi" }]), "Mutasi Cashflow");
 
-      XLSX.writeFile(wb, `Laporan_EVault_Asrama_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      const safeRoomSuffix = dashRoom ? `_${dashRoom.replace(/[^a-zA-Z0-9]/g, "_")}` : "_Semua_Asrama";
+      XLSX.writeFile(wb, `Laporan_EVault${safeRoomSuffix}_${new Date().toISOString().slice(0, 10)}.xlsx`);
     }
 
     window.addEventListener("DOMContentLoaded", async () => {
