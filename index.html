@@ -206,12 +206,49 @@
 
         <form onsubmit="handleAddTransaction(event)" class="space-y-4">
           <div class="space-y-3">
-            <div>
-              <label class="block text-xs font-bold text-slate-300 uppercase mb-1.5">Pilih Anggota Asrama *</label>
-              <select id="tx-member-id" onchange="updateSelectedMemberPreview()" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white font-semibold focus:outline-none focus:border-cyan-400">
-                <option value="">-- Pilih Anggota --</option>
-              </select>
+            <!-- SEARCHABLE AUTOCOMPLETE + DROPDOWN ANGGOTA -->
+            <div class="relative" id="tx-member-combobox-wrapper">
+              <label class="block text-xs font-bold text-slate-300 uppercase mb-1.5">Cari & Pilih Anggota Asrama (Ketik Nama / ID / Kamar) *</label>
+              <input type="hidden" id="tx-member-id" />
+              <div class="relative">
+                <input
+                  type="text"
+                  id="tx-member-search-input"
+                  autocomplete="off"
+                  onfocus="openTxMemberDropdown()"
+                  oninput="onTxMemberSearchInput()"
+                  placeholder="Ketik nama anggota, ID (misal: PAL-01), atau nama asrama..."
+                  class="w-full px-3.5 py-2.5 pr-16 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white font-semibold focus:outline-none focus:border-cyan-400"
+                />
+                <div class="absolute inset-y-0 right-2 flex items-center gap-1">
+                  <button
+                    type="button"
+                    id="btn-clear-tx-member"
+                    onclick="clearTxSelectedMember()"
+                    title="Hapus pilihan"
+                    class="hidden px-1.5 py-0.5 rounded text-slate-400 hover:text-rose-400 text-xs font-bold cursor-pointer"
+                  >
+                    ✕
+                  </button>
+                  <button
+                    type="button"
+                    onclick="toggleTxMemberDropdown()"
+                    title="Tampilkan semua daftar anggota"
+                    class="px-1.5 py-1 rounded text-cyan-400 hover:bg-slate-800 text-xs font-bold cursor-pointer"
+                  >
+                    ▼
+                  </button>
+                </div>
+              </div>
+
+              <!-- HASIL PENCARIAN / DROPDOWN LIST -->
+              <div
+                id="tx-member-dropdown-list"
+                class="hidden absolute left-0 right-0 z-40 mt-1.5 max-h-64 overflow-y-auto rounded-xl bg-slate-950 border border-cyan-500/40 shadow-2xl divide-y divide-slate-800/80"
+              ></div>
+
               <div id="tx-member-saldo-hint" class="mt-2 p-2.5 rounded-xl bg-slate-950/90 border border-slate-800 flex flex-wrap items-center gap-4 text-[11px] font-mono-tech">
+                <span class="text-slate-400">Anggota Terpilih: <strong class="text-white">Belum dipilih</strong></span>
                 <span class="text-emerald-400">Saldo Harian: <strong>-</strong></span>
                 <span class="text-amber-300">🔒 Tabungan Tertahan: <strong>-</strong></span>
               </div>
@@ -335,8 +372,8 @@
             <input type="text" id="mem-name" required placeholder="Nama Santri / Siswa" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs" />
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-300 uppercase mb-1">Kamar / Kelas *</label>
-            <input type="text" id="mem-room" required placeholder="Contoh: Kamar Abu Bakar" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs" />
+            <label class="block text-xs font-bold text-slate-300 uppercase mb-1">Kamar / Asrama *</label>
+            <input type="text" id="mem-room" required placeholder="Contoh: Palestina / Abu Bakar" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs" />
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-300 uppercase mb-1">PIN Cek Saldo (4 Digit) *</label>
@@ -350,14 +387,31 @@
         </form>
       </div>
 
-      <!-- DAFTAR SALDO ANGGOTA -->
+      <!-- DAFTAR SALDO ANGGOTA + FILTER ASRAMA & URUTAN ABJAD/SALDO -->
       <div class="cyber-card p-6 rounded-2xl space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+        <div class="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-800 pb-3">
           <div>
             <h2 class="text-base font-extrabold text-white">Daftar Saldo Rekening Anggota</h2>
-            <p class="text-xs text-slate-400">Menampilkan rincian Saldo Harian dan Tabungan Tertahan setiap anggota.</p>
+            <p id="member-filter-summary" class="text-xs text-slate-400">Menampilkan rincian Saldo Harian dan Tabungan Tertahan setiap anggota.</p>
           </div>
-          <input type="text" id="search-member-input" oninput="renderMembersList()" placeholder="Cari nama / ID / kamar..." class="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white" />
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- FILTER ASRAMA / KAMAR -->
+            <select id="filter-member-room" onchange="renderMembersList()" class="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-cyan-300 font-semibold focus:outline-none focus:border-cyan-400">
+              <option value="">Semua Asrama / Kamar</option>
+            </select>
+
+            <!-- URUTKAN ABJAD / ID / SALDO -->
+            <select id="sort-member-select" onchange="renderMembersList()" class="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-slate-200 font-semibold focus:outline-none focus:border-cyan-400">
+              <option value="name_asc">Urutkan: Abjad Nama (A–Z)</option>
+              <option value="name_desc">Urutkan: Abjad Nama (Z–A)</option>
+              <option value="code_asc">Urutkan: ID Anggota (A–Z)</option>
+              <option value="room_asc">Urutkan: Asrama / Kamar (A–Z)</option>
+              <option value="daily_desc">Urutkan: Saldo Harian Terbesar</option>
+              <option value="savings_desc">Urutkan: Tabungan Tertahan Terbesar</option>
+            </select>
+
+            <input type="text" id="search-member-input" oninput="renderMembersList()" placeholder="Cari nama / ID / asrama..." class="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-cyan-400" />
+          </div>
         </div>
         <div id="members-list-container" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
       </div>
@@ -500,7 +554,9 @@
       db.collection("vault_members").orderBy("code").onSnapshot(snap => {
         membersCache = [];
         snap.forEach(d => membersCache.push(d.data()));
-        populateMemberSelect();
+        populateMemberRoomFilter();
+        updateSelectedMemberPreview();
+        renderTxMemberDropdownList();
         renderMembersList();
         renderDashboard();
       });
@@ -680,7 +736,6 @@
         btnExport.style.display = "inline-flex";
         userPanel.classList.add("hidden");
       } else {
-        // Pegawai: sembunyikan total semua tombol yang tidak berfungsi
         btnTx.style.display = "none";
         btnMembers.style.display = "none";
         btnUsers.style.display = "none";
@@ -720,7 +775,6 @@
       if (!active) return;
       const role = normalizeRoleName(active.role);
 
-      // Proteksi rute untuk role Pegawai
       if (role === "Pegawai" && mode !== "dashboard") {
         mode = "dashboard";
       }
@@ -742,7 +796,159 @@
       applyNavbarRoleVisibility(role);
     }
 
-    // ==================== ANGGOTA ASRAMA (SATUAN & IMPORT/TEMPLATE EXCEL) ====================
+    // ==================== SEARCHABLE COMBOBOX DI TERMINAL TRANSAKSI ====================
+    function openTxMemberDropdown() {
+      renderTxMemberDropdownList();
+      document.getElementById("tx-member-dropdown-list").classList.remove("hidden");
+    }
+
+    function closeTxMemberDropdown() {
+      document.getElementById("tx-member-dropdown-list").classList.add("hidden");
+    }
+
+    function toggleTxMemberDropdown() {
+      const box = document.getElementById("tx-member-dropdown-list");
+      if (box.classList.contains("hidden")) {
+        openTxMemberDropdown();
+        document.getElementById("tx-member-search-input").focus();
+      } else {
+        closeTxMemberDropdown();
+      }
+    }
+
+    function onTxMemberSearchInput() {
+      document.getElementById("tx-member-id").value = "";
+      document.getElementById("btn-clear-tx-member").classList.toggle(
+        "hidden",
+        document.getElementById("tx-member-search-input").value.trim() === ""
+      );
+      updateSelectedMemberPreview();
+      openTxMemberDropdown();
+    }
+
+    function selectTxMember(memberId) {
+      const mem = membersCache.find(m => m.id === memberId);
+      if (!mem) return;
+      document.getElementById("tx-member-id").value = mem.id;
+      document.getElementById("tx-member-search-input").value = `[${mem.code}] ${mem.name} (${mem.room})`;
+      document.getElementById("btn-clear-tx-member").classList.remove("hidden");
+      closeTxMemberDropdown();
+      updateSelectedMemberPreview();
+    }
+
+    function clearTxSelectedMember() {
+      document.getElementById("tx-member-id").value = "";
+      document.getElementById("tx-member-search-input").value = "";
+      document.getElementById("btn-clear-tx-member").classList.add("hidden");
+      updateSelectedMemberPreview();
+      openTxMemberDropdown();
+      document.getElementById("tx-member-search-input").focus();
+    }
+
+    function renderTxMemberDropdownList() {
+      const listEl = document.getElementById("tx-member-dropdown-list");
+      const searchInput = document.getElementById("tx-member-search-input");
+      const selectedId = document.getElementById("tx-member-id")?.value || "";
+      if (!listEl || !searchInput) return;
+
+      const rawTerm = searchInput.value.trim().toLowerCase();
+      // Jika sudah ada anggota yang terpilih persis, tampilkan semua agar mudah diganti
+      const isExactSelectedText = selectedId && rawTerm.startsWith("[");
+      const kw = isExactSelectedText ? "" : rawTerm;
+
+      const sortedMembers = [...membersCache].sort((a, b) =>
+        (a.name || "").localeCompare(b.name || "", "id", { numeric: true })
+      );
+
+      const matches = sortedMembers.filter(m =>
+        !kw ||
+        (m.name || "").toLowerCase().includes(kw) ||
+        (m.code || "").toLowerCase().includes(kw) ||
+        (m.room || "").toLowerCase().includes(kw)
+      );
+
+      if (matches.length === 0) {
+        listEl.innerHTML = `<div class="p-3.5 text-xs text-slate-400 text-center">Tidak ada anggota yang cocok dengan "<strong>${escapeHtml(searchInput.value)}</strong>".</div>`;
+        return;
+      }
+
+      listEl.innerHTML = matches.map(m => {
+        const daily = Number(m.balance) || 0;
+        const sav = Number(m.savingsBalance) || 0;
+        const isActive = m.id === selectedId;
+        return `
+          <button
+            type="button"
+            onclick="selectTxMember('${m.id}')"
+            class="w-full text-left px-3.5 py-2.5 hover:bg-slate-900 transition flex flex-wrap items-center justify-between gap-2 cursor-pointer ${isActive ? 'bg-cyan-950/50' : ''}"
+          >
+            <div>
+              <span class="px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 font-mono-tech text-[10px] font-bold">${escapeHtml(m.code)}</span>
+              <span class="text-xs font-extrabold text-white ml-1.5">${escapeHtml(m.name)}</span>
+              <span class="text-[11px] text-slate-400 ml-1">(${escapeHtml(m.room)})</span>
+            </div>
+            <div class="text-[11px] font-mono-tech">
+              <span class="text-emerald-400 font-bold">Harian: ${formatRupiah(daily)}</span>
+              <span class="text-slate-600 mx-1">|</span>
+              <span class="text-amber-300">Tabungan: ${formatRupiah(sav)}</span>
+            </div>
+          </button>
+        `;
+      }).join("");
+    }
+
+    document.addEventListener("click", (e) => {
+      const wrapper = document.getElementById("tx-member-combobox-wrapper");
+      if (wrapper && !wrapper.contains(e.target)) {
+        closeTxMemberDropdown();
+      }
+    });
+
+    function updateSelectedMemberPreview() {
+      const selId = document.getElementById("tx-member-id")?.value;
+      const hint = document.getElementById("tx-member-saldo-hint");
+      if (!hint) return;
+      const mem = membersCache.find(m => m.id === selId);
+      if (mem) {
+        hint.innerHTML = `
+          <span class="text-slate-300">Terpilih: <strong class="text-cyan-300">[${escapeHtml(mem.code)}] ${escapeHtml(mem.name)}</strong></span>
+          <span class="text-emerald-400">Saldo Harian: <strong>${formatRupiah(mem.balance)}</strong></span>
+          <span class="text-amber-300">🔒 Tabungan Tertahan: <strong>${formatRupiah(mem.savingsBalance || 0)}</strong></span>
+        `;
+      } else {
+        hint.innerHTML = `
+          <span class="text-slate-400">Anggota Terpilih: <strong class="text-white">Belum dipilih</strong></span>
+          <span class="text-emerald-400">Saldo Harian: <strong>-</strong></span>
+          <span class="text-amber-300">🔒 Tabungan Tertahan: <strong>-</strong></span>
+        `;
+      }
+    }
+
+    // ==================== ANGGOTA ASRAMA (SATUAN, IMPORT EXCEL, FILTER & SORT) ====================
+    function populateMemberRoomFilter() {
+      const sel = document.getElementById("filter-member-room");
+      if (!sel) return;
+      const currentVal = sel.value;
+
+      const uniqueRooms = [...new Set(
+        membersCache
+          .map(m => (m.room || "").trim())
+          .filter(r => r !== "" && r !== "-")
+      )].sort((a, b) => a.localeCompare(b, "id", { numeric: true }));
+
+      sel.innerHTML = '<option value="">Semua Asrama / Kamar</option>';
+      uniqueRooms.forEach(roomName => {
+        const opt = document.createElement("option");
+        opt.value = roomName;
+        opt.textContent = `Asrama: ${roomName}`;
+        sel.appendChild(opt);
+      });
+
+      if (uniqueRooms.includes(currentVal)) {
+        sel.value = currentVal;
+      }
+    }
+
     function downloadMemberExcelTemplate() {
       if (typeof XLSX === "undefined") {
         alert("Library Excel sedang dimuat, silakan coba beberapa detik lagi.");
@@ -751,20 +957,20 @@
 
       const templateRows = [
         {
-          "ID Anggota": "ASR-001",
-          "Nama Lengkap": "Ahmad Fauzan",
-          "Kamar / Kelas": "Kamar Abu Bakar / 7A",
+          "ID Anggota": "PAL-01",
+          "Nama Lengkap": "Nuhria Khori",
+          "Kamar / Kelas": "Palestina",
           "PIN (4 Digit)": "1234",
-          "Saldo Harian (Rp)": 150000,
-          "Tabungan Tertahan (Rp)": 50000
+          "Saldo Harian (Rp)": 335000,
+          "Tabungan Tertahan (Rp)": 0
         },
         {
-          "ID Anggota": "ASR-002",
-          "Nama Lengkap": "Muhammad Rizky",
-          "Kamar / Kelas": "Kamar Umar / 7B",
+          "ID Anggota": "PAL-02",
+          "Nama Lengkap": "Darra Liyana",
+          "Kamar / Kelas": "Palestina",
           "PIN (4 Digit)": "5678",
           "Saldo Harian (Rp)": 0,
-          "Tabungan Tertahan (Rp)": 0
+          "Tabungan Tertahan (Rp)": 50000
         }
       ];
 
@@ -817,7 +1023,7 @@
           const r = rows[i];
           const rawCode = String(r["ID Anggota"] || r["ID"] || r["Kode"] || "").trim().toUpperCase();
           const rawName = String(r["Nama Lengkap"] || r["Nama"] || "").trim();
-          const rawRoom = String(r["Kamar / Kelas"] || r["Kamar"] || r["Kelas"] || "-").trim();
+          const rawRoom = String(r["Kamar / Kelas"] || r["Kamar"] || r["Asrama"] || r["Kelas"] || "-").trim();
           let rawPin = String(r["PIN (4 Digit)"] || r["PIN"] || "1234").trim().replace(/\D/g, "");
           if (rawPin.length < 4) rawPin = rawPin.padStart(4, "0");
           if (rawPin.length > 4) rawPin = rawPin.slice(0, 4);
@@ -942,55 +1148,48 @@
       await db.collection("vault_members").doc(id).delete();
     }
 
-    function populateMemberSelect() {
-      const sel = document.getElementById("tx-member-id");
-      if (!sel) return;
-      const cur = sel.value;
-      sel.innerHTML = '<option value="">-- Pilih Anggota --</option>';
-      membersCache.forEach(m => {
-        const daily = Number(m.balance) || 0;
-        const sav = Number(m.savingsBalance) || 0;
-        const opt = document.createElement("option");
-        opt.value = m.id;
-        opt.textContent = `[${m.code}] ${m.name} (${m.room}) — Harian: ${formatRupiah(daily)} | Tabungan: ${formatRupiah(sav)}`;
-        sel.appendChild(opt);
-      });
-      sel.value = cur;
-      updateSelectedMemberPreview();
-    }
-
-    function updateSelectedMemberPreview() {
-      const selId = document.getElementById("tx-member-id")?.value;
-      const hint = document.getElementById("tx-member-saldo-hint");
-      if (!hint) return;
-      const mem = membersCache.find(m => m.id === selId);
-      if (mem) {
-        hint.innerHTML = `
-          <span class="text-emerald-400">Saldo Harian: <strong>${formatRupiah(mem.balance)}</strong></span>
-          <span class="text-amber-300">🔒 Tabungan Tertahan: <strong>${formatRupiah(mem.savingsBalance || 0)}</strong></span>
-        `;
-      } else {
-        hint.innerHTML = `
-          <span class="text-emerald-400">Saldo Harian: <strong>-</strong></span>
-          <span class="text-amber-300">🔒 Tabungan Tertahan: <strong>-</strong></span>
-        `;
-      }
-    }
-
     function renderMembersList() {
       const container = document.getElementById("members-list-container");
+      const summaryEl = document.getElementById("member-filter-summary");
       if (!container) return;
+
+      const roomFilter = document.getElementById("filter-member-room")?.value || "";
+      const sortBy = document.getElementById("sort-member-select")?.value || "name_asc";
       const kw = (document.getElementById("search-member-input")?.value || "").toLowerCase();
       const canManage = isAdminOperational();
 
-      const filtered = membersCache.filter(m =>
-        m.name.toLowerCase().includes(kw) ||
-        m.code.toLowerCase().includes(kw) ||
-        m.room.toLowerCase().includes(kw)
-      );
+      let filtered = membersCache.filter(m => {
+        if (roomFilter && (m.room || "").trim() !== roomFilter) return false;
+        if (kw) {
+          const matchName = (m.name || "").toLowerCase().includes(kw);
+          const matchCode = (m.code || "").toLowerCase().includes(kw);
+          const matchRoom = (m.room || "").toLowerCase().includes(kw);
+          if (!matchName && !matchCode && !matchRoom) return false;
+        }
+        return true;
+      });
+
+      filtered.sort((a, b) => {
+        if (sortBy === "name_asc") return (a.name || "").localeCompare(b.name || "", "id", { numeric: true });
+        if (sortBy === "name_desc") return (b.name || "").localeCompare(a.name || "", "id", { numeric: true });
+        if (sortBy === "code_asc") return (a.code || "").localeCompare(b.code || "", "id", { numeric: true });
+        if (sortBy === "room_asc") {
+          const rCmp = (a.room || "").localeCompare(b.room || "", "id", { numeric: true });
+          return rCmp !== 0 ? rCmp : (a.name || "").localeCompare(b.name || "", "id", { numeric: true });
+        }
+        if (sortBy === "daily_desc") return (Number(b.balance) || 0) - (Number(a.balance) || 0);
+        if (sortBy === "savings_desc") return (Number(b.savingsBalance) || 0) - (Number(a.savingsBalance) || 0);
+        return 0;
+      });
+
+      if (summaryEl) {
+        const subDaily = filtered.reduce((s, m) => s + (Number(m.balance) || 0), 0);
+        const subSav = filtered.reduce((s, m) => s + (Number(m.savingsBalance) || 0), 0);
+        summaryEl.textContent = `Menampilkan ${filtered.length} anggota • Total Harian: ${formatRupiah(subDaily)} • Total Tabungan: ${formatRupiah(subSav)}`;
+      }
 
       if (filtered.length === 0) {
-        container.innerHTML = `<p class="text-xs text-slate-500 col-span-2 text-center py-6">Belum ada data anggota yang terdaftar.</p>`;
+        container.innerHTML = `<p class="text-xs text-slate-500 col-span-2 text-center py-6">Tidak ada data anggota yang sesuai dengan filter.</p>`;
         return;
       }
 
@@ -1051,6 +1250,13 @@
       if (!activeUser || !isAdminOperational()) return;
 
       const memberId = document.getElementById("tx-member-id").value;
+      if (!memberId) {
+        alert("Silakan ketik dan pilih nama anggota asrama dari daftar terlebih dahulu!");
+        document.getElementById("tx-member-search-input").focus();
+        openTxMemberDropdown();
+        return;
+      }
+
       const type = document.querySelector('input[name="tx-type"]:checked').value;
       const amount = parseInt(document.getElementById("tx-amount").value, 10) || 0;
       const category = document.getElementById("tx-category").value;
@@ -1065,7 +1271,6 @@
       const currentDaily = Number(member.balance) || 0;
       const currentSavings = Number(member.savingsBalance) || 0;
 
-      // Validasi saldo harian vs saldo tabungan tertahan
       if (type === "OUT" && amount > currentDaily) {
         alert(`Saldo Harian ${member.name} tidak mencukupi!\n• Saldo Harian: ${formatRupiah(currentDaily)}\n• Tabungan Tertahan: ${formatRupiah(currentSavings)} (Terkunci, tidak bisa ditarik sebagai uang keluar biasa)`);
         return;
@@ -1076,7 +1281,6 @@
           alert(`Saldo Tabungan Tertahan ${member.name} tidak mencukupi! Tabungan tersedia: ${formatRupiah(currentSavings)}`);
           return;
         }
-        // Verifikasi wajib password login Admin Website / Admin Asrama
         const enteredPass = document.getElementById("tx-admin-verify-pass").value.trim();
         const latestUser = usersCache.find(u => u.username === activeUser.username) || activeUser;
         if (!enteredPass || enteredPass !== latestUser.password) {
